@@ -11,6 +11,7 @@ from datetime import datetime, timezone, timedelta
 import os
 
 import saga.common.crypto as sc
+from saga.common.otk_grant import grant_message
 from saga.ca.CA import get_SAGA_CA
 import saga.config
 from saga.common.logger import Logger as logger
@@ -318,6 +319,10 @@ class Provider:
             otk_sigs = application.get("otk_sigs")
             otk_sigs_bytes = [base64.b64decode(sig) for sig in otk_sigs]
             # Verify the signatures of the one-time keys using the user's public signing key:
+            if (len(otks_bytes) != len(otk_sigs_bytes)
+                    or len(set(otks_bytes)) != len(otks_bytes)
+                    or len(pac_bytes) != 32 or any(len(k) != 32 for k in otks_bytes)):
+                return jsonify({"message": "Invalid one-time key inventory."}), 400
             for i, otk in enumerate(otks_bytes):
                 try:
                     pk_u.verify(
@@ -566,6 +571,13 @@ class Provider:
             t_agent_metadata['one_time_keys'] = [t_agent_metadata['one_time_keys'][-1]]
             t_agent_metadata['one_time_key_sigs'] = [t_agent_metadata['one_time_key_sigs'][-1]]
             # Remove the contact rulebook from the response
+            # Sign only the key returned by the successful atomic allocation.
+            grant = grant_message(i_aid, i_agent_metadata["pac"], t_aid,
+                                  t_agent_metadata["pac"], t_agent_metadata["one_time_keys"][0])
+            t_agent_metadata["otk_grant"] = base64.b64encode(
+                self.SK_Prov.sign(grant)
+            ).decode("ascii")
+
             t_agent_metadata.pop("contact_rulebook", None)
             t_agent_metadata.pop("_id", None)
             t_agent_metadata.pop("counter", None)

@@ -19,6 +19,7 @@ import saga.config
 from saga.common.logger import Logger as logger
 from saga.common.overhead import Monitor
 from saga.common.contact_policy import check_rulebook, match
+from saga.common.otk_grant import grant_message
 from saga.ca.CA import get_SAGA_CA
 import saga.common.crypto as sc
 from saga.local_agent import LocalAgent, DummyAgent
@@ -153,23 +154,19 @@ class Agent:
         
 
         # One-Time Keys:
-        self.sotks = [sc.bytesToPrivateX25519Key(
-            base64.b64decode(sotk)
-        ) for sotk in material.get("sotks")]
-        self.otks = [sc.bytesToPublicX25519Key(
-            base64.b64decode(otk)
-        ) for otk in material.get("otks")]
-
-        # Join the One-time keys:
         self.otks_lock = threading.Lock()
         self.otks_dict = {}
-        for i in range(len(self.otks)):
-            self.otks_dict[self.otks[i].public_bytes(
-                encoding=sc.serialization.Encoding.Raw,
-                format=sc.serialization.PublicFormat.Raw
-            )] = self.sotks[i] 
+        self.spent_otks = Path(self.workdir) / "spent-otks"
+        self.spent_otks.mkdir(exist_ok=True)
+        for public, private in zip(material["otks"], material["sotks"], strict=True):
+            raw = base64.b64decode(public, validate=True)
+            secret = sc.bytesToPrivateX25519Key(base64.b64decode(private, validate=True))
+            if secret.public_key().public_bytes_raw() != raw or raw in self.otks_dict:
+                raise ValueError("Invalid one-time key pair or duplicate")
+            if not (self.spent_otks / raw.hex()).exists():
+                self.otks_dict[raw] = secret
 
-        # Agent Contact Policy Rulebook:
+        # Local contact policy
         self.contact_rulebook = material.get("contact_rulebook", [])
         if not check_rulebook(self.contact_rulebook):
             logger.error("Contact rulebook is not valid. Exiting...")
@@ -291,6 +288,20 @@ class Agent:
             logger.log("ACCESS", f"Access denied to {t_aid}.")
             print(response.json())
             return None
+
+    def _consume_otk(self, sender, sender_pac, otk, grant):
+        """Authenticate allocation before claiming the local one-time secret."""
+        if not isinstance(grant, str):
+            raise ValueError("Missing Provider OTK grant")
+        message = grant_message(sender, sender_pac, self.aid, self.pac.public_bytes_raw(), otk)
+        self.PK_Prov.verify(base64.b64decode(grant, validate=True), message)
+        with self.otks_lock:
+            if otk not in self.otks_dict:
+                raise ValueError("Unknown or spent one-time key")
+            # Exclusive creation fails closed on reuse or storage errors. A
+            # restart with the same workdir must not resurrect a spent key.
+            (self.spent_otks / otk.hex()).touch(mode=0o600, exist_ok=False)
+            return self.otks_dict.pop(otk)
 
     def generate_token(self, recipient_pac, sdhk) -> bytes:
         """
@@ -824,6 +835,13 @@ class Agent:
                             raise Exception(f"ERROR: {r_aid} ONE TIME KEY VERIFICATION FAILED. UNSAFE CONNECTION.")
 
                         # Prepare JSON message
+                        grant = r_agent_material["otk_grant"]
+                        self.PK_Prov.verify(
+                            base64.b64decode(grant, validate=True),
+                            grant_message(self.aid, self.pac.public_bytes_raw(),
+                                          r_aid, r_agent_pac_bytes, r_otk),
+                        )
+                        request_dict["otk_grant"] = grant
                         request_dict['otk'] = base64.b64encode(r_otk).decode("utf-8")
                     else:
                         # If a token is found, the initiating agent can send 
@@ -1064,18 +1082,11 @@ class Agent:
                             if i_otk_json is None:
                                 logger.error("Acces control failed: no one-time key provided from initiating agent.")
                                 raise Exception("Acces control failed: no one-time key provided from initiating agent.")
-                            i_otk_bytes = base64.b64decode(i_otk_json)
-                            
-                            with self.otks_lock:
-                                # Look for the otk-sotk pair in the otks struct:
-                                if i_otk_bytes not in self.otks_dict.keys():
-                                    logger.error("Access control failed: unknown one-time key.")
-                                    raise Exception("Access control failed: unknown one-time key.")
-                                sotk = self.otks_dict[i_otk_bytes]
-                                # Remove the used one-time key to prevent replay attacks.
-                                del self.otks_dict[i_otk_bytes]
+                            i_otk_bytes = base64.b64decode(i_otk_json, validate=True)
+                            sotk = self._consume_otk(
+                                i_aid, i_agent_pac_bytes, i_otk_bytes, received_msg.get("otk_grant")
+                            )
 
-                            # Diffie hellman calculations:
                             DH = sotk.exchange(i_pac)
                             
                             shared_secrets = [DH]

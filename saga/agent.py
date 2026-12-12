@@ -356,39 +356,30 @@ class Agent:
             token (str): The token to check.
             recipient_pac: The public access control key of the recipient agent.
         """
+        return self._check_active_token(token, recipient_pac, debit=False)
+
+    def _check_active_token(self, token, recipient_pac, *, debit):
+        """A connection probe reserves nothing. Each admission spends one credit."""
+        if not isinstance(token, str):
+            return False
         with self.active_tokens_lock:
-            if token not in self.active_tokens.keys():
-                logger.error("Token provided by initiating not found in given tokens.")
+            entry = self.active_tokens.get(token)
+            if entry is None:
                 return False
-            # Check if the token is still valid:
-            token_dict = self.active_tokens[token]
-        
-            # Check the expiration date
-            expiration_date = token_dict.get("expiration_timestamp")
-            expiration_timestamp = datetime.fromisoformat(expiration_date)        
-            if datetime.now(tz=timezone.utc) > expiration_timestamp:
-                logger.error("Token expired.")
+            remaining = entry.get("communication_quota")
+            if type(remaining) is not int or remaining <= 0:
                 return False
-            
-            # Check the communication quota:
-            remaining_quota = token_dict.get("communication_quota")
-            if remaining_quota == 0:
-                logger.error("Token's max quota has been exceeded.")
+            pac = base64.b64encode(recipient_pac.public_bytes_raw()).decode("ascii")
+            if entry.get("recipient_pac") != pac:
                 return False
-
-            # Check if the recipient access control key is the same as the one that was used to initiate the convo.
-            token_recipient_pac = token_dict.get("recipient_pac")
-            recipient_pac_to_bytes = base64.b64encode(
-                recipient_pac.public_bytes(
-                    encoding=sc.serialization.Encoding.Raw,
-                    format=sc.serialization.PublicFormat.Raw
-                )
-            ).decode('utf-8')
-
-            if token_recipient_pac != recipient_pac_to_bytes:
-                logger.error("Token's recipient PAC does not match the one that the token was originally issued to.")
+            try:
+                expires = datetime.fromisoformat(entry["expiration_timestamp"])
+                if datetime.now(tz=timezone.utc) >= expires:
+                    return False
+            except (KeyError, TypeError, ValueError):
                 return False
-
+            if debit:
+                entry["communication_quota"] = remaining - 1
             return True
 
     def received_token_is_valid(self, token: str) -> bool:
@@ -601,22 +592,12 @@ class Agent:
                 self.monitor.stop("agent:communication_conv_recv")
                 return False
             
-
-            # Extract token from the message:
-            token = message_dict.get("token", None)
-            
-            # Check if the token of the message is valid
-            if not self.token_is_valid(token, recipient_pac):
+            if (message_dict.get("token") != token
+                    or not self._check_active_token(token, recipient_pac, debit=True)):
                 logger.error("Token is invalid. Ending conversation...")
                 self.monitor.stop("agent:communication_conv_recv")
                 return True
-            
-            # Reduce the remaining quota for the token:
-            with self.active_tokens_lock:
-                self.active_tokens[token]["communication_quota"] = max(0, self.active_tokens[token]["communication_quota"] - 1)
-                logger.log('ACCESS', f'Remaining token quota: {self.active_tokens[token]["communication_quota"]}')
-            
-            # Process message:
+
             received_message = str(message_dict.get("msg", self.local_agent.task_finished_token))
             logger.log("AGENT", f"Received: \'{received_message}\'")
 
@@ -625,7 +606,7 @@ class Agent:
                 # Invalidate the token:
                 with self.active_tokens_lock:
                     # remove the token from the active tokens:
-                    del self.active_tokens[token]
+                    self.active_tokens.pop(token, None)
                     logger.log("ACCESS", "Token invalidated from the initiating side.")
                 self.monitor.stop("agent:communication_conv_recv")
                 return False
@@ -660,7 +641,7 @@ class Agent:
                 # Invalidate the token:
                 with self.active_tokens_lock:
                     # remove the token from the active tokens:
-                    del self.active_tokens[token]
+                    self.active_tokens.pop(token, None)
                     logger.log("ACCESS", "Token invalidated from the receiving side.")
                 self.monitor.stop("agent:communication_conv_recv")
                 return True

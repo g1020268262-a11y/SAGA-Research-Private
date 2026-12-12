@@ -48,6 +48,26 @@
         "pattern": "other@example.com:*",
         "budget": 10
       }
+    ],
+    "specific_allow": [
+      {
+        "pattern": "alice@example.com:agent",
+        "budget": 3
+      },
+      {
+        "pattern": "*",
+        "budget": -1
+      }
+    ],
+    "allow_reverse": [
+      {
+        "pattern": "*",
+        "budget": -1
+      },
+      {
+        "pattern": "alice@example.com:agent",
+        "budget": 3
+      }
     ]
   }
 }

@@ -17,7 +17,7 @@ rule Setup:
     ProviderUnusedOTK(~sid,'A','g'^~osk),
     ReceiverUnusedOTK(~sid,'A','g'^~osk,~osk),
     !Rules(~sid,@RULES@),
-    Scan0(~sid,'spec','rinit','bneg1'),
+    Scan0(~sid,'spec','rinit','b0'),
     !SpecMode('spec'), !ImplMode('provider_eval'), !ImplMode('receiver'),
     @FACTS@,
     Out('g'^~bsk) ]
@@ -37,7 +37,7 @@ rule Spec_Finish:
 rule Provider_Start:
   [ AccessReady(sid), !Rules(sid,rules), !Registered(sid,'B',pac) ]
   --[ AccessRequested(sid,'A','B') ]->
-  [ Scan0(sid,'provider_eval','rinit','bneg1') ]
+  [ Scan0(sid,'provider_eval','rinit','b0') ]
 
 rule Provider_Finish:
   [ @SCAN_END@(sid,'provider_eval',best,budget) ]
@@ -67,14 +67,14 @@ rule Receiver_Start:
   [ TLSTokenRequest(sid,'B','A',otk,pac),
     !Registered(sid,'B',pac), !Rules(sid,rules) ]
   --[ ReceiverCheckStarted(sid,'A','B') ]->
-  [ PendingToken(sid,otk,pac), Scan0(sid,'receiver','rinit','bneg1') ]
+  [ PendingToken(sid,otk,pac), Scan0(sid,'receiver','rinit','b0') ]
 
 rule Receiver_Finish:
   [ @SCAN_END@(sid,'receiver',best,budget) ]
   --[ ReceiverBudget(sid,'A','B',budget) ]->
   [ ReceiverResult(sid,budget) ]
 
-/* Receiver rejects negative values, unlike Provider which also rejects zero. */
+/* Both endpoints require a positive policy budget. */
 rule Receiver_Reject:
   [ ReceiverResult(sid,budget), PendingToken(sid,otk,pac),
     !ReceiverDenies(budget) ]

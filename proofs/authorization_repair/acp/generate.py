@@ -49,7 +49,7 @@ def decision(value):
 def generate(name, rules):
     aid = DATA["aid"]
     pairs = list(matching_rules(aid, rules))
-    expected = max(pairs, key=lambda item: item[0], default=(-1, -1))[1]
+    expected = max(pairs, key=lambda item: item[0], default=(-1, 0))[1]
     observed = policy.match(rules, aid)
     term = "'end'"
     for score, budget in reversed(pairs):
@@ -59,7 +59,7 @@ def generate(name, rules):
              for r in ranks if r >= 0 for s in ranks]
     for value in sorted({-1, 0, 10, *(v for _, v in pairs)}):
         facts.append(f"!Decision({b(value)},{decision(value)})")
-        facts.append(f"!{'ReceiverAllows' if value >= 0 else 'ReceiverDenies'}({b(value)})")
+        facts.append(f"!{'ReceiverAllows' if value > 0 else 'ReceiverDenies'}({b(value)})")
         if value > 0:
             facts.append(f"!Debit({b(value)},{b(value - 1)})")
     scans = []

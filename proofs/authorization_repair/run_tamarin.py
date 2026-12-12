@@ -92,6 +92,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
     parser.add_argument("--timeout", type=int, default=420)
+    parser.add_argument("--component", choices=("acp","otk","both"), default="both")
     args = parser.parse_args()
     out = args.output
     out.mkdir(parents=True, exist_ok=False)
@@ -103,6 +104,7 @@ def main():
             raise RuntimeError(tool)
     jobs = [("otk", n, Path("otk/grants.spthy"), f, out, args.timeout) for n,f in OTK.items()]
     jobs += [("acp", n, Path("acp", n+".spthy"), [], out, args.timeout) for n in DATA["cases"]]
+    jobs = [j for j in jobs if args.component in ("both", j[0])]
     with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
         for comp, name, info in pool.map(verify, jobs):
             summary[comp][name] = info

@@ -17,7 +17,7 @@ rule Setup:
     ProviderUnusedOTK(~sid,'A','g'^~osk),
     ReceiverUnusedOTK(~sid,'A','g'^~osk,~osk),
     !Rules(~sid,'end'),
-    Scan0(~sid,'spec','rinit','bneg1'),
+    Scan0(~sid,'spec','rinit','b0'),
     !SpecMode('spec'), !ImplMode('provider_eval'), !ImplMode('receiver'),
     !Higher('r0','rinit'),
     !NotHigher('r0','r0'),
@@ -28,7 +28,7 @@ rule Setup:
     !Decision('bneg1','deny'),
     !ReceiverDenies('bneg1'),
     !Decision('b0','deny'),
-    !ReceiverAllows('b0'),
+    !ReceiverDenies('b0'),
     !Decision('b10','allow'),
     !ReceiverAllows('b10'),
     !Debit('b10','b9'),
@@ -49,7 +49,7 @@ rule Spec_Finish:
 rule Provider_Start:
   [ AccessReady(sid), !Rules(sid,rules), !Registered(sid,'B',pac) ]
   --[ AccessRequested(sid,'A','B') ]->
-  [ Scan0(sid,'provider_eval','rinit','bneg1') ]
+  [ Scan0(sid,'provider_eval','rinit','b0') ]
 
 rule Provider_Finish:
   [ Scan0(sid,'provider_eval',best,budget) ]
@@ -79,14 +79,14 @@ rule Receiver_Start:
   [ TLSTokenRequest(sid,'B','A',otk,pac),
     !Registered(sid,'B',pac), !Rules(sid,rules) ]
   --[ ReceiverCheckStarted(sid,'A','B') ]->
-  [ PendingToken(sid,otk,pac), Scan0(sid,'receiver','rinit','bneg1') ]
+  [ PendingToken(sid,otk,pac), Scan0(sid,'receiver','rinit','b0') ]
 
 rule Receiver_Finish:
   [ Scan0(sid,'receiver',best,budget) ]
   --[ ReceiverBudget(sid,'A','B',budget) ]->
   [ ReceiverResult(sid,budget) ]
 
-/* Receiver rejects negative values, unlike Provider which also rejects zero. */
+/* Both endpoints require a positive policy budget. */
 rule Receiver_Reject:
   [ ReceiverResult(sid,budget), PendingToken(sid,otk,pac),
     !ReceiverDenies(budget) ]
@@ -129,20 +129,20 @@ rule Receiver_Accept_Chat:
    proof of the evaluator result. Expected values occur only in lemmas. */
 lemma evaluation_reachable:
   exists-trace
-  "Ex sid #i #j. SpecDecision(sid,'A','B','bneg1','deny') @i
-    & ProviderBudget(sid,'A','B','bneg1') @j & i < j"
+  "Ex sid #i #j. SpecDecision(sid,'A','B','b0','deny') @i
+    & ProviderBudget(sid,'A','B','b0') @j & i < j"
 
 lemma spec_matches_reference:
   "All sid a b budget decision #i. SpecDecision(sid,a,b,budget,decision) @i
-    ==> (budget = 'bneg1' & decision = 'deny')"
+    ==> (budget = 'b0' & decision = 'deny')"
 
 lemma provider_matches_observation:
   "All sid a b budget #i. ProviderBudget(sid,a,b,budget) @i
-    ==> budget = 'bneg1'"
+    ==> budget = 'b0'"
 
 lemma receiver_matches_observation:
   "All sid a b budget #i. ReceiverBudget(sid,a,b,budget) @i
-    ==> budget = 'bneg1'"
+    ==> budget = 'b0'"
 
 lemma policy_budget_agreement:
   "All sid a b expected actual decision #i #j.
@@ -177,7 +177,7 @@ lemma provider_rejection_reachable:
 
 lemma receiver_evaluation_reachable:
   exists-trace
-  "Ex sid #i. ReceiverBudget(sid,'A','B','bneg1') @i"
+  "Ex sid #i. ReceiverBudget(sid,'A','B','b0') @i"
 
 lemma provider_release_reachable:
   exists-trace

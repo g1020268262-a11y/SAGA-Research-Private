@@ -1,0 +1,156 @@
+{
+  "scope": "Private research branch. No upstream approval claimed.",
+  "origin": "https://github.com/g1020268262-a11y/SAGA-Research-Private.git",
+  "branch": "authorization-repair",
+  "protocol": "https://www.ndss-symposium.org/wp-content/uploads/2026-s869-paper.pdf#page=7",
+  "upstream": "7372111bea150e32cee390a616849316d2780bfc",
+  "paper_freeze": "ae4b30f7ba21dc9876ed89a49e71605574895a3b",
+  "repair_source": "835920fd8c9fccfcbb80108b78a11008b52a91a4",
+  "repair_saga_tree": "8b1ca9fb3f3c838a17b5e4e2deabca6d763fcfe9",
+  "models": {
+    "act": "2770ca2fe16645bdb3b9131a78c4deb46ddcb0e5",
+    "acp": "e54fa7f1e8b4cd4930e79319ceb2b1eac289fa21",
+    "otk": "fa1326a477a88ac94b823ccd913e9545c4e9cfa0"
+  },
+  "tests": "cb188b679245d94b42812b22058b1c808379bfa7",
+  "evidence_commit": "ca8448501fe47cbfdd0df1dd9203a556416a70a0",
+  "evidence_tree": "e9205626cb872796ad879cf4da2a17b5160c84cc",
+  "protected_git_trees": {
+    "paper_letter": "28025963ad6cb716b2e719129ee66ad7f48784c5",
+    "paper": "47b7e91a77f6c192909d4b984aad55b05b2b83dc",
+    "proofs/acp_tamarin": "45c28f3b16781aea9326f8bb742a9f1e334c276c",
+    "proofs/otk_transfer": "30129ffd77750cd6a3a0df85b6d81416bfa11b39",
+    "proofs/quota_validation": "d704bf33bb79966feb011f47f7b6636754565969",
+    "proofs/consumer_validation": "79924f77c451973503e6e24338fed2bfd08c9306",
+    "proofs/proverif": "a9fc8886b2aa9d6fdb5e374c65f5fa7fb906cb8d",
+    "proofs/evidence": "18eb6a23d4c20ee428ee4ba8591a2b9e9e616f5a",
+    "output": "c3773d84d4d599af6c2b86b4fc074e5ed102161c",
+    "experiments": "6c3c2c2a5f0f7f6dd4116bfe833d0b03acd20ec0"
+  },
+  "source_files": {
+    "saga/agent.py": {
+      "commit": "835920fd8c9fccfcbb80108b78a11008b52a91a4",
+      "git_sha256": "f93f772ecb20ecfb813a40b329aa09b9586b64c8e7396378f7eda61651361633",
+      "working_sha256": "bad6efb73087366eba12cd7766cf19b12368473e1d77bb596999211da3ddcd3f",
+      "upstream_sha256": "c2f988509b7777340c77771aefab3319137ce4007d496a9d4376ad787f9b1189",
+      "git_blob": "c7e23e5e8471d5b88a9e09c1ee5ae287577b1a3a"
+    },
+    "saga/common/contact_policy.py": {
+      "commit": "835920fd8c9fccfcbb80108b78a11008b52a91a4",
+      "git_sha256": "e8307d2f5bbf155642e83818f79b4ba8d614eef1da2bfc5b99be193f0df0369a",
+      "working_sha256": "a9d2dd76e8a8e1ae19705283b216516f9ebbacc4833a82f7b56fd3ee0af78507",
+      "upstream_sha256": "c95b91e2d9bfa99d562423c4356e8e2532b202fe33e4d84da4b8059abe8e60b5",
+      "git_blob": "8e7536bd5baa9c102f4ecafbda035c8102358cd7"
+    },
+    "saga/common/otk_grant.py": {
+      "commit": "835920fd8c9fccfcbb80108b78a11008b52a91a4",
+      "git_sha256": "ed5a77385f7b201bb540a2187a5593f78e611637f1ea5c297493a4bbfcdd45af",
+      "working_sha256": "ed5a77385f7b201bb540a2187a5593f78e611637f1ea5c297493a4bbfcdd45af",
+      "git_blob": "dac46e79416a33ef3acbeef7fc21ecfeadf17595"
+    },
+    "saga/provider/provider.py": {
+      "commit": "835920fd8c9fccfcbb80108b78a11008b52a91a4",
+      "git_sha256": "38e6bd4e1d32c5ed7c3ae0f2bf96bf5f06695119c743dbc6688c911cf5ff180e",
+      "working_sha256": "a031836a910aa16d98411eb366d844ea46fb7a9425a2521fb4318daee59073ab",
+      "upstream_sha256": "e41619f38d7e09d44b8ae3f186af098b8ca153367ef480a331335cf98d5e4c85",
+      "git_blob": "aa69078bcb608d8ce8ef6a1b8c38a79e4b09bc0d"
+    }
+  },
+  "experiments": {
+    "acp": {
+      "started": "2026-12-12T11:06:51.791852+00:00",
+      "finished": "2026-12-12T11:13:52.495299+00:00",
+      "tools": {
+        "tamarin-prover": "feb4a9edfc53dca19474aea24bc051e0620f60fe27a86f06e8cc99b8b482b419",
+        "maude": "1362b392b7b9e1671ed81bec7a9dd3ca4361e1d5adaca0c0d40abb8fbe7c33cb"
+      },
+      "summary": "proofs/authorization_repair/evidence/acp/summary.json",
+      "summary_sha256": "9571dd72417f32b0c065a5174667c2852f2433bd9b2df977dcbaeb5b40389a1a"
+    },
+    "otk-v2": {
+      "started": "2026-12-12T11:09:21.746362+00:00",
+      "finished": "2026-12-12T11:14:35.191304+00:00",
+      "tools": {
+        "tamarin-prover": "feb4a9edfc53dca19474aea24bc051e0620f60fe27a86f06e8cc99b8b482b419",
+        "maude": "1362b392b7b9e1671ed81bec7a9dd3ca4361e1d5adaca0c0d40abb8fbe7c33cb"
+      },
+      "summary": "proofs/authorization_repair/evidence/otk-v2/summary.json",
+      "summary_sha256": "1f937fab072fd3382824fe6eb53d757665426359e0a200d808dacd8711fdfa18"
+    },
+    "tlc-final": {
+      "started": "2026-12-12T11:13:36.003629+00:00",
+      "finished": "2026-12-12T11:14:01.046681+00:00",
+      "jar_sha256": "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88",
+      "java_sha256": "82051fdab26319d77d20cc0065045d05ec00b3e3d05f44935d7c06b96b621d55",
+      "summary": "proofs/authorization_repair/evidence/tlc-final/summary.json",
+      "summary_sha256": "183667abc412a86ab20d699651793a95fceddc49a05a6309aa18e8f2fe048008"
+    },
+    "native": {
+      "started": "2026-12-12T11:16:11.140874+00:00",
+      "finished": "2026-12-12T11:16:17.528680+00:00",
+      "elapsed_s": 6.25,
+      "mongod_sha256": "a8dd02ace2f649ff6cfd0b3ee3c6081b9e93b57fe5fc1719ba02252bca132111",
+      "summary": "proofs/authorization_repair/evidence/native/summary.json",
+      "summary_sha256": "a0885482c8de80d31ce69e174ca4e6e867e18f0554c031d88515978f10adcf44"
+    },
+    "e4": {
+      "started": "2026-12-12T11:14:09.026916+00:00",
+      "elapsed_s": 10.063,
+      "summary": "proofs/authorization_repair/evidence/e4/summary.json",
+      "summary_sha256": "6db482d88d7cfff636e56d98d8370e65c872efcafbb2395d95314eb9e1e6bb13"
+    }
+  },
+  "toolchain": {
+    "Tamarin": "1.12.0",
+    "Maude": "3.5.1",
+    "WSL": "TamarinVerify",
+    "TLC": "2.19",
+    "tla2tools_jar": "1.7.4",
+    "JRE": "Temurin 21.0.12.1",
+    "python_windows": "3.12.7",
+    "ssl": "OpenSSL 3.0.15 3 Sep 2024",
+    "mongodb": "8.0.17",
+    "packages": {
+      "Flask": "3.1.2",
+      "Flask-Bcrypt": "1.0.1",
+      "Flask-JWT-Extended": "4.7.1",
+      "Flask-PyMongo": "3.0.1",
+      "cryptography": "46.0.3",
+      "requests": "2.32.5",
+      "PyYAML": "6.0.3",
+      "simple-parsing": "0.1.7",
+      "pymongo": "4.18.2",
+      "werkzeug": "3.1.8"
+    }
+  },
+  "non_final_runs": {
+    "pre_addendum_tamarin": "Kept locally under .git/repair-tamarin-pre-addendum, excluded from all counts. Earlier proof-of-concept default derivation limit was exceeded.",
+    "pre_addendum_tlc": "tlc-reviewed (separate preliminary run). Original logs under .git/repair-tlc-original.",
+    "otk": "All eight parses failed before verification. Reconstructed failed-input.spthy.txt matches recorded SHA-256. See otk-v2 for final proof files.",
+    "native_fixture": "Initial serverStatus BSON decoding failed before integration tests. The lab now checks database path and process liveness, then reads the version separately."
+  },
+  "privacy": "TLC originals under .git/repair-tlc-final. Only parser path prefixes removed. E4 redacts generated token and derived key values. No CA secrets, database logs or live identities included.",
+  "historical_maps": {
+    "ACP": "proofs/acp_tamarin/evidence/20261124T111257499246Z/summary.json",
+    "OTK": "proofs/otk_transfer/implementation/merge-validation-20261208-round2-f4b039b-formal/query-comparison.tsv",
+    "ACT": "proofs/quota_validation/evidence/delivery-20261024T150331844425Z/summary.json",
+    "E4": "proofs/quota_validation/concurrency_scaling/evidence/20261205T142643689128Z/summary.json"
+  },
+  "original_experiment_harness": {
+    "proofs/quota_validation/concurrency_scaling/run_scaling.py": {
+      "commit": "ae4b30f7ba21dc9876ed89a49e71605574895a3b",
+      "git_sha256": "9b77cdcd5d887615be4942899ae025914f372f1d74603226c130c46635ca1ac2",
+      "working_sha256": "0c5ecc21b8810f44eddedb9f7660ef80660980abcdc6542a263ad5cd792e3dec"
+    },
+    "proofs/consumer_validation/fixtures.py": {
+      "commit": "ae4b30f7ba21dc9876ed89a49e71605574895a3b",
+      "git_sha256": "ccaba853112cdbd55152842cc5b291b31ec8a7822d77624c22496895b09ca1c1",
+      "working_sha256": "ff58ef5d93bbfc8588165ee98922fa2bdd925f785814ccc46956e21eb01b10cb"
+    },
+    "output/analysis/qmax-20261020/probe_qmax.py": {
+      "commit": "ae4b30f7ba21dc9876ed89a49e71605574895a3b",
+      "git_sha256": "460c105ebaf380590b91b4d2af405c19145c42fc996abbef2d24b69cb2a167d2",
+      "working_sha256": "02aed71a73d28bd7cf3b39dea2e0a95d556d1dda6580f4c9f75b69aba6449229"
+    }
+  }
+}

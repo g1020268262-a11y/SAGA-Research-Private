@@ -1,0 +1,326 @@
+{
+  "started": "2026-12-12T11:16:11.140874+00:00",
+  "python": "3.12.7",
+  "ssl": "OpenSSL 3.0.15 3 Sep 2024",
+  "mongod_sha256": "a8dd02ace2f649ff6cfd0b3ee3c6081b9e93b57fe5fc1719ba02252bca132111",
+  "packages": {
+    "Flask": "3.1.2",
+    "Flask-Bcrypt": "1.0.1",
+    "Flask-JWT-Extended": "4.7.1",
+    "Flask-PyMongo": "3.0.1",
+    "cryptography": "46.0.3",
+    "requests": "2.32.5",
+    "PyYAML": "6.0.3",
+    "simple-parsing": "0.1.7",
+    "pymongo": "4.18.2",
+    "werkzeug": "3.1.8"
+  },
+  "planned": 19,
+  "tests_run": 19,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "elapsed_s": 6.25,
+  "observations": {
+    "mongodb": "8.0.17",
+    "http": [
+      [
+        "/register",
+        201,
+        true
+      ],
+      [
+        "/certificate",
+        200,
+        true
+      ],
+      [
+        "/login",
+        200,
+        true
+      ],
+      [
+        "/certificate",
+        200,
+        true
+      ],
+      [
+        "/register_agent",
+        201,
+        true
+      ],
+      [
+        "/certificate",
+        200,
+        true
+      ],
+      [
+        "/register",
+        201,
+        true
+      ],
+      [
+        "/certificate",
+        200,
+        true
+      ],
+      [
+        "/login",
+        200,
+        true
+      ],
+      [
+        "/certificate",
+        200,
+        true
+      ],
+      [
+        "/register_agent",
+        201,
+        true
+      ],
+      [
+        "/certificate",
+        200,
+        true
+      ],
+      [
+        "/register",
+        201,
+        true
+      ],
+      [
+        "/certificate",
+        200,
+        true
+      ],
+      [
+        "/login",
+        200,
+        true
+      ],
+      [
+        "/certificate",
+        200,
+        true
+      ],
+      [
+        "/register_agent",
+        201,
+        true
+      ],
+      [
+        "/certificate",
+        200,
+        true
+      ],
+      [
+        "/register",
+        201,
+        true
+      ],
+      [
+        "/certificate",
+        200,
+        true
+      ],
+      [
+        "/login",
+        200,
+        true
+      ],
+      [
+        "/certificate",
+        200,
+        true
+      ],
+      [
+        "/register_agent",
+        201,
+        true
+      ],
+      [
+        "/certificate",
+        200,
+        true
+      ],
+      [
+        "/register",
+        201,
+        true
+      ],
+      [
+        "/certificate",
+        200,
+        true
+      ],
+      [
+        "/login",
+        200,
+        true
+      ],
+      [
+        "/certificate",
+        200,
+        true
+      ],
+      [
+        "/register_agent",
+        201,
+        true
+      ],
+      [
+        "/certificate",
+        200,
+        true
+      ],
+      [
+        "/access",
+        200,
+        true
+      ],
+      [
+        "/access",
+        200,
+        true
+      ],
+      [
+        "/access",
+        404,
+        true
+      ],
+      [
+        "/access",
+        403,
+        true
+      ],
+      [
+        "/access",
+        403,
+        true
+      ],
+      [
+        "/access",
+        200,
+        true
+      ],
+      [
+        "/certificate",
+        200,
+        true
+      ],
+      [
+        "/access",
+        200,
+        true
+      ],
+      [
+        "/certificate",
+        200,
+        true
+      ],
+      [
+        "/access",
+        200,
+        true
+      ],
+      [
+        "/certificate",
+        200,
+        true
+      ]
+    ],
+    "normal": [
+      {
+        "sender": "bob",
+        "tls": "TLSv1.3",
+        "peer_certificate_matches": true,
+        "backend_delta": 1,
+        "first_balance": 49,
+        "metadata_equal": true,
+        "responses": [
+          "ack"
+        ],
+        "active_after_completion": 0
+      },
+      {
+        "sender": "carol",
+        "tls": "TLSv1.3",
+        "peer_certificate_matches": true,
+        "backend_delta": 1,
+        "first_balance": 49,
+        "metadata_equal": true,
+        "responses": [
+          "ack"
+        ],
+        "active_after_completion": 0
+      }
+    ],
+    "provider_rejections": [
+      {
+        "receiver": "alice",
+        "status": 404,
+        "state_unchanged": true
+      },
+      {
+        "receiver": "zero",
+        "status": 403,
+        "state_unchanged": true
+      },
+      {
+        "receiver": "denied",
+        "status": 403,
+        "state_unchanged": true
+      }
+    ],
+    "local_grants": [
+      {
+        "receiver": "alice",
+        "denied_without_state_change": [
+          "different subject",
+          "missing",
+          "different subject, missing",
+          "wrong receiver",
+          "signature",
+          "public key",
+          "different PAC"
+        ],
+        "successful_claims": 1,
+        "absent_after_restart": true
+      },
+      {
+        "receiver": "zero",
+        "denied_without_state_change": [
+          "different subject",
+          "missing",
+          "different subject, missing",
+          "wrong receiver",
+          "signature",
+          "public key",
+          "different PAC"
+        ],
+        "successful_claims": 1,
+        "absent_after_restart": true
+      },
+      {
+        "receiver": "denied",
+        "denied_without_state_change": [
+          "different subject",
+          "missing",
+          "different subject, missing",
+          "wrong receiver",
+          "signature",
+          "public key",
+          "different PAC"
+        ],
+        "successful_claims": 1,
+        "absent_after_restart": true
+      }
+    ],
+    "local_policy_rejections": [
+      "zero",
+      "denied"
+    ]
+  },
+  "finished": "2026-12-12T11:16:17.528680+00:00"
+}

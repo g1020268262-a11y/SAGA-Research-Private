@@ -1,0 +1,18 @@
+{
+  "argv": [
+    "tamarin-prover",
+    "--quit-on-warning",
+    "--derivcheck-timeout=120",
+    "--prove",
+    "--output=evidence/otk-v2/otk/scenario_A_budget1/proof.spthy",
+    "--output-json=evidence/otk-v2/otk/scenario_A_budget1/traces.json",
+    "--output-dot=evidence/otk-v2/otk/scenario_A_budget1/traces.dot",
+    "otk/grants.spthy",
+    "+RTS",
+    "-N2",
+    "-RTS"
+  ],
+  "exit_code": 0,
+  "timeout": false,
+  "elapsed_s": 103.55
+}

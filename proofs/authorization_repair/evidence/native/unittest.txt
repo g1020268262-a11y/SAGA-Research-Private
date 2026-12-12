@@ -1,0 +1,24 @@
+test_first_equal_score_wins (test_acp.Policy.test_first_equal_score_wins) ... ok
+test_invalid_aid (test_acp.Policy.test_invalid_aid) ... ok
+test_reordered (test_acp.Policy.test_reordered) ... ok
+test_specific_allow (test_acp.Policy.test_specific_allow) ... ok
+test_specific_deny (test_acp.Policy.test_specific_deny) ... ok
+test_uid_and_name_wildcards (test_acp.Policy.test_uid_and_name_wildcards) ... ok
+test_unmatched (test_acp.Policy.test_unmatched) ... ok
+test_zero_precedes_broad_allow (test_acp.Policy.test_zero_precedes_broad_allow) ... ok
+test_authenticated_context (test_grant.Grant.test_authenticated_context) ... ok
+test_bad_signature_or_issuer (test_grant.Grant.test_bad_signature_or_issuer) ... ok
+test_missing_or_malformed (test_grant.Grant.test_missing_or_malformed) ... ok
+test_schema_signature_digest_unique_id (test_grant.Grant.test_schema_signature_digest_unique_id) ... ok
+test_untrusted_fields (test_grant.Grant.test_untrusted_fields) ... ok
+test_01_registration (test_native.Native.test_01_registration) ... ok
+test_02_authorized_clients (test_native.Native.test_02_authorized_clients) ... ok
+test_03_provider_policy_and_credit (test_native.Native.test_03_provider_policy_and_credit) ... ok
+test_04_local_grant_guards (test_native.Native.test_04_local_grant_guards) ... ok
+test_05_token_fail_closed (test_native.Native.test_05_token_fail_closed) ... ok
+test_06_nonpositive_receiver_policy (test_native.Native.test_06_nonpositive_receiver_policy) ... ok
+
+----------------------------------------------------------------------
+Ran 19 tests in 6.237s
+
+OK

@@ -1,0 +1,26 @@
+
+==============================================================================
+summary of summaries:
+
+analyzed: otk/grants.spthy
+
+  output:          evidence/otk-v2/otk/control_no_forward_budget1/proof.spthy
+  processing time: 85.09s
+  
+  normal_B_completes (exists-trace): verified (16 steps)
+  normal_C_completes (exists-trace): verified (16 steps)
+  transfer_after_C_exhaustion_completes (exists-trace): falsified - no trace found (42 steps)
+  provider_per_sender_issuance_limit (all-traces): verified (82 steps)
+  provider_issues_each_OTK_once (all-traces): verified (122 steps)
+  receiver_consumes_each_OTK_once (all-traces): verified (100 steps)
+  accepted_request_has_matching_token_and_decryption (all-traces): verified (14 steps)
+  long_term_keys_not_disclosed (all-traces): verified (4 steps)
+  successful_use_requires_issue_to_same_sender (all-traces): verified (14 steps)
+  sender_uses_at_most_one_distinct_OTK (all-traces): verified (26 steps)
+  accepted_application_has_positive_ACT_quota (all-traces): verified (22 steps)
+  accepted_application_has_backend_execution (all-traces): verified (2 steps)
+  backend_requires_matching_token_decryption (all-traces): verified (14 steps)
+  issued_ACT_requires_bound_grant (all-traces): verified (6 steps)
+  rejection_preserves_legitimate_use (exists-trace): falsified - no trace found (2 steps)
+
+==============================================================================

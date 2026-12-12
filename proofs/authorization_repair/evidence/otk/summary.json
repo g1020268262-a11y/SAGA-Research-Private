@@ -1,0 +1,78 @@
+{
+  "started": "2026-12-12T11:08:57.343945+00:00",
+  "python": "3.14.5 (main, May 10 2026, 10:21:34) [GCC 12.3.0]",
+  "tools": {
+    "tamarin-prover": "feb4a9edfc53dca19474aea24bc051e0620f60fe27a86f06e8cc99b8b482b419",
+    "maude": "1362b392b7b9e1671ed81bec7a9dd3ca4361e1d5adaca0c0d40abb8fbe7c33cb"
+  },
+  "acp": {},
+  "otk": {
+    "scenario_A_budget1": {
+      "model": "otk/grants.spthy",
+      "sha256": "1896c32644b41062fbd18ca56edd899b74f4be81adb2d6c073298ca3f932fe50",
+      "flags": [],
+      "complete": false
+    },
+    "scenario_B_budget0": {
+      "model": "otk/grants.spthy",
+      "sha256": "1896c32644b41062fbd18ca56edd899b74f4be81adb2d6c073298ca3f932fe50",
+      "flags": [
+        "ZERO_BUDGET"
+      ],
+      "complete": false
+    },
+    "control_no_forward": {
+      "model": "otk/grants.spthy",
+      "sha256": "1896c32644b41062fbd18ca56edd899b74f4be81adb2d6c073298ca3f932fe50",
+      "flags": [
+        "ZERO_BUDGET",
+        "NO_FORWARD"
+      ],
+      "complete": false
+    },
+    "control_receiver_denies": {
+      "model": "otk/grants.spthy",
+      "sha256": "1896c32644b41062fbd18ca56edd899b74f4be81adb2d6c073298ca3f932fe50",
+      "flags": [
+        "ZERO_BUDGET",
+        "DENY_C"
+      ],
+      "complete": false
+    },
+    "control_ACT_quota0": {
+      "model": "otk/grants.spthy",
+      "sha256": "1896c32644b41062fbd18ca56edd899b74f4be81adb2d6c073298ca3f932fe50",
+      "flags": [
+        "ZERO_BUDGET",
+        "ACT_ZERO_QUOTA"
+      ],
+      "complete": false
+    },
+    "control_no_forward_budget1": {
+      "model": "otk/grants.spthy",
+      "sha256": "1896c32644b41062fbd18ca56edd899b74f4be81adb2d6c073298ca3f932fe50",
+      "flags": [
+        "NO_FORWARD"
+      ],
+      "complete": false
+    },
+    "control_both_deny_budget1": {
+      "model": "otk/grants.spthy",
+      "sha256": "1896c32644b41062fbd18ca56edd899b74f4be81adb2d6c073298ca3f932fe50",
+      "flags": [
+        "DENY_C_BOTH"
+      ],
+      "complete": false
+    },
+    "control_both_deny_budget0": {
+      "model": "otk/grants.spthy",
+      "sha256": "1896c32644b41062fbd18ca56edd899b74f4be81adb2d6c073298ca3f932fe50",
+      "flags": [
+        "ZERO_BUDGET",
+        "DENY_C_BOTH"
+      ],
+      "complete": false
+    }
+  },
+  "finished": "2026-12-12T11:08:58.422477+00:00"
+}

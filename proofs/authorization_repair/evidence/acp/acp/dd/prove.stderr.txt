@@ -1,0 +1,10 @@
+maude tool: 'maude'
+ checking version: 3.5.1. OK.
+ checking installation: OK.
+[Theory Saga_ACP_Repair_dd] Theory loaded
+[Theory Saga_ACP_Repair_dd] Theory translated
+[Theory Saga_ACP_Repair_dd] Derivation checks started
+[Theory Saga_ACP_Repair_dd] Derivation checks ended
+[Theory Saga_ACP_Repair_dd] Theory closed
+[Saturating Sources] Step 1 (Max 5)
+[Saturating Sources] Done

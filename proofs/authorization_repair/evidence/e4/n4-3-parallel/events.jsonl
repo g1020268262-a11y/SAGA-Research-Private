@@ -1,0 +1,13 @@
+{"seq": 1, "stage": "prefix", "worker": "MainThread", "calls": 49, "remaining": 1}
+{"seq": 2, "stage": "admission_entry", "worker": "c0"}
+{"seq": 3, "stage": "admission_entry", "worker": "c1"}
+{"seq": 4, "stage": "admission_entry", "worker": "c2"}
+{"seq": 5, "stage": "admission_entry", "worker": "c3"}
+{"seq": 6, "stage": "admission_return", "worker": "c3", "admitted": true}
+{"seq": 7, "stage": "completed", "worker": "c3", "responses": 1}
+{"seq": 8, "stage": "admission_return", "worker": "c0", "admitted": false}
+{"seq": 9, "stage": "completed", "worker": "c0", "responses": 0}
+{"seq": 10, "stage": "admission_return", "worker": "c1", "admitted": false}
+{"seq": 11, "stage": "completed", "worker": "c1", "responses": 0}
+{"seq": 12, "stage": "admission_return", "worker": "c2", "admitted": false}
+{"seq": 13, "stage": "completed", "worker": "c2", "responses": 0}

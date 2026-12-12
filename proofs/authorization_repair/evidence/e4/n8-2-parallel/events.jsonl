@@ -1,0 +1,25 @@
+{"seq": 1, "stage": "prefix", "worker": "MainThread", "calls": 49, "remaining": 1}
+{"seq": 2, "stage": "admission_entry", "worker": "c0"}
+{"seq": 3, "stage": "admission_entry", "worker": "c1"}
+{"seq": 4, "stage": "admission_entry", "worker": "c2"}
+{"seq": 5, "stage": "admission_entry", "worker": "c3"}
+{"seq": 6, "stage": "admission_entry", "worker": "c4"}
+{"seq": 7, "stage": "admission_entry", "worker": "c5"}
+{"seq": 8, "stage": "admission_entry", "worker": "c6"}
+{"seq": 9, "stage": "admission_entry", "worker": "c7"}
+{"seq": 10, "stage": "admission_return", "worker": "c7", "admitted": true}
+{"seq": 11, "stage": "completed", "worker": "c7", "responses": 1}
+{"seq": 12, "stage": "admission_return", "worker": "c0", "admitted": false}
+{"seq": 13, "stage": "completed", "worker": "c0", "responses": 0}
+{"seq": 14, "stage": "admission_return", "worker": "c1", "admitted": false}
+{"seq": 15, "stage": "completed", "worker": "c1", "responses": 0}
+{"seq": 16, "stage": "admission_return", "worker": "c2", "admitted": false}
+{"seq": 17, "stage": "completed", "worker": "c2", "responses": 0}
+{"seq": 18, "stage": "admission_return", "worker": "c5", "admitted": false}
+{"seq": 19, "stage": "completed", "worker": "c5", "responses": 0}
+{"seq": 20, "stage": "admission_return", "worker": "c6", "admitted": false}
+{"seq": 21, "stage": "completed", "worker": "c6", "responses": 0}
+{"seq": 22, "stage": "admission_return", "worker": "c3", "admitted": false}
+{"seq": 23, "stage": "completed", "worker": "c3", "responses": 0}
+{"seq": 24, "stage": "admission_return", "worker": "c4", "admitted": false}
+{"seq": 25, "stage": "completed", "worker": "c4", "responses": 0}

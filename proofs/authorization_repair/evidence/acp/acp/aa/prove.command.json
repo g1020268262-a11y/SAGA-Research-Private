@@ -1,0 +1,18 @@
+{
+  "argv": [
+    "tamarin-prover",
+    "--quit-on-warning",
+    "--derivcheck-timeout=120",
+    "--prove",
+    "--output=evidence/acp/acp/aa/proof.spthy",
+    "--output-json=evidence/acp/acp/aa/traces.json",
+    "--output-dot=evidence/acp/acp/aa/traces.dot",
+    "acp/aa.spthy",
+    "+RTS",
+    "-N2",
+    "-RTS"
+  ],
+  "exit_code": 0,
+  "timeout": false,
+  "elapsed_s": 10.987
+}

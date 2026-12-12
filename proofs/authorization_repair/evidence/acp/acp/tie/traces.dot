@@ -1,0 +1,78 @@
+digraph "trace_Saga_ACP_Repair_tie_SL2-AS0-CL0-A1-C1-NB_evaluation_reachable-Skip_Rule_1_case_1-Setup-Skip_Rule_1_case_1-Spec_Select_Better_0-Impl_Select_Better_0_case_4-Spec_Select_Better_0" {
+nodesep="0.3";
+ranksep="0.3";
+node[fontsize="8",fontname="Helvetica",width="0.3",height="0.2"];
+edge[fontsize="8",fontname="Helvetica"];
+n4[shape="record",label="{{<n0> Scan2( ~sid, 'spec', 'r0', 'b0' )|<n1> !Decision( 'b0', 'deny' )}|{<n2> #i : Spec_Finish[SpecDecision( ~sid, 'A', 'B', 'b0', 'deny' )]}|{<n3> AccessReady( ~sid )}}",fillcolor="#d5d897",style="filled",fontcolor="black",role="Undefined"];
+n8[shape="record",label="{{<n5> Scan2( ~sid, PR1, 'r0', 'b0' )}|{<n6> #j : Provider_Finish[ProviderBudget( ~sid, 'A', 'B', 'b0' )]}|{<n7> ProviderResult( ~sid, 'b0' )}}",fillcolor="#ced997",style="filled",fontcolor="black",role="Undefined"];
+n13[shape="record",label="{{<n9> Scan1( ~sid, 'spec', 'r0', 'b0' )|<n10> !NotHigher( 'r0', 'r0' )}|{<n11> #vr : Skip_Rule_1[SkipRule( ~sid, 'spec', 'r0', 'b10' )]}|{<n12> Scan2( ~sid, 'spec', 'r0', 'b0' )}}",fillcolor="#badb99",style="filled",fontcolor="black",role="Undefined"];
+n41[shape="record",label="{{<n14> Fr( ~sid )|<n15> Fr( ~bsk )|<n16> Fr( ~osk )}|{<n17> #vr.1 : Setup[Setup( )]}|{<n18> !Client( ~sid, 'B',\l&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;~bsk\l)\l|<n19> !Registered( ~sid,\l&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'B', 'g'^~bsk\l)\l|<n20> ProviderUnusedOTK( ~sid,\l&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'A',\l&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'g'^~osk\l)\l|<n21> ReceiverUnusedOTK( ~sid,\l&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'A',\l&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'g'^~osk,\l&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;~osk\l)\l|<n22> !Rules( ~sid,\l&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;\<\<'r0', 'b0'\>, \l&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;\<'r0', 'b10'\>, 'end'\l&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;\>\l)\l|<n23> Scan0( ~sid, 'spec',\l&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'rinit', 'b0'\l)\l|<n24> !SpecMode( 'spec' )|<n25> !ImplMode( PR1 )|<n26> !ImplMode( 'receiver'\l)\l|<n27> !Higher( 'r0',\l&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'rinit'\l)\l|<n28> !NotHigher( 'r0',\l&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'r0'\l)\l|<n29> !NotHigher( 'r0',\l&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'r70'\l)\l|<n30> !Higher( 'r70',\l&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'rinit'\l)\l|<n31> !Higher( 'r70', 'r0'\l)\l|<n32> !NotHigher( 'r70',\l&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'r70'\l)\l|<n33> !Decision( 'bneg1',\l&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'deny'\l)\l|<n34> !ReceiverDenies( 'bneg1'\l)\l|<n35> !Decision( 'b0',\l&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'deny'\l)\l|<n36> !ReceiverDenies( 'b0'\l)\l|<n37> !Decision( 'b10',\l&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'allow'\l)\l|<n38> !ReceiverAllows( 'b10'\l)\l|<n39> !Debit( 'b10', 'b9'\l)\l|<n40> Out( 'g'^~bsk )}}",fillcolor="#c1da98",style="filled",fontcolor="black",role="Undefined"];
+n46[shape="record",label="{{<n42> Scan1( ~sid, PR1, 'r0', 'b0' )|<n43> !NotHigher( 'r0', 'r0' )}|{<n44> #vr.2 : Skip_Rule_1[SkipRule( ~sid, PR1, 'r0', 'b10' )]}|{<n45> Scan2( ~sid, PR1, 'r0', 'b0' )}}",fillcolor="#badb99",style="filled",fontcolor="black",role="Undefined"];
+n52[shape="record",label="{{<n47> Scan0( ~sid, 'spec', 'rinit', 'b0' )|<n48> !SpecMode( 'spec' )|<n49> !Higher( 'r0', 'rinit' )}|{<n50> #vr.3 : Spec_Select_Better_0[SelectRule( ~sid, 'spec', 'r0', 'b0' )]}|{<n51> Scan1( ~sid, 'spec', 'r0', 'b0' )}}",fillcolor="#b3db99",style="filled",fontcolor="black",role="Undefined"];
+n58[shape="record",label="{{<n53> Scan0( ~sid, PR1, 'rinit', 'b0' )|<n54> !ImplMode( PR1 )|<n55> !Higher( 'r0', 'rinit' )}|{<n56> #vr.4 : Impl_Select_Better_0[SelectRule( ~sid, PR1, 'r0', 'b0' )]}|{<n57> Scan1( ~sid, PR1, 'r0', 'b0' )}}",fillcolor="#acdc9a",style="filled",fontcolor="black",role="Undefined"];
+n64[shape="record",label="{{<n59> AccessReady( ~sid )|<n60> !Rules( ~sid,\l&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;\<\<'r0', 'b0'\>, \<'r0', 'b10'\>, 'end'\>\l)\l|<n61> !Registered( ~sid, 'B',\l&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'g'^~bsk\l)\l}|{<n62> #vr.5 : Provider_Start[AccessRequested( ~sid, 'A', 'B' )]}|{<n63> Scan0( ~sid, PR1, 'rinit', 'b0' )}}",fillcolor="#a5dd9a",style="filled",fontcolor="black",role="Undefined"];
+n4:n3 -> n64:n59[style="bold",weight="10.0"];
+n13:n12 -> n4:n0[style="bold",weight="10.0"];
+n41:n19 -> n64:n61[style="bold",weight="10.0",color="gray50"];
+n41:n22 -> n64:n60[style="bold",weight="10.0",color="gray50"];
+n41:n23 -> n52:n47[style="bold",weight="10.0"];
+n41:n24 -> n52:n48[style="bold",weight="10.0",color="gray50"];
+n41:n25 -> n58:n54[style="bold",weight="10.0",color="gray50"];
+n41:n27 -> n52:n49[style="bold",weight="10.0",color="gray50"];
+n41:n27 -> n58:n55[style="bold",weight="10.0",color="gray50"];
+n41:n28 -> n13:n10[style="bold",weight="10.0",color="gray50"];
+n41:n28 -> n46:n43[style="bold",weight="10.0",color="gray50"];
+n41:n35 -> n4:n1[style="bold",weight="10.0",color="gray50"];
+n46:n45 -> n8:n5[style="bold",weight="10.0"];
+n52:n51 -> n13:n9[style="bold",weight="10.0"];
+n58:n57 -> n46:n42[style="bold",weight="10.0"];
+n64:n63 -> n58:n53[style="bold",weight="10.0"];
+{
+rank="sink";
+n65[shape="plain",label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="3" CELLPADDING="1"><TR><TD ALIGN="LEFT" VALIGN="TOP"><FONT COLOR="#000000">PR1</FONT></TD> <TD ALIGN="LEFT" VALIGN="TOP">=</TD> <TD ALIGN="LEFT" VALIGN="TOP">'provider_eval'</TD></TR></TABLE>>];
+
+}
+n8:n6 -> n65[style="invis"];
+
+}
+
+digraph "trace_Saga_ACP_Repair_tie_SL2-AS0-CL0-A1-C1-NB_provider_rejection_reachable-Provider_Finish_case_2-Setup_case_2-Impl_Select_Better_0_case_4-Spec_Select_Better_0" {
+nodesep="0.3";
+ranksep="0.3";
+node[fontsize="8",fontname="Helvetica",width="0.3",height="0.2"];
+edge[fontsize="8",fontname="Helvetica"];
+n3[shape="record",label="{{<n0> ProviderResult( ~sid, 'b0' )|<n1> !Decision( 'b0', 'deny' )}|{<n2> #i : Provider_Reject[ProviderReject( ~sid, 'A', 'B', 'b0' )]}}",fillcolor="#d5d897",style="filled",fontcolor="black",role="Undefined"];
+n7[shape="record",label="{{<n4> Scan2( ~sid, PR1, 'r0', 'b0' )}|{<n5> #vr : Provider_Finish[ProviderBudget( ~sid, 'A', 'B', 'b0' )]}|{<n6> ProviderResult( ~sid, 'b0' )}}",fillcolor="#cfd897",style="filled",fontcolor="black",role="Undefined"];
+n12[shape="record",label="{{<n8> Scan1( ~sid, PR1, 'r0', 'b0' )|<n9> !NotHigher( 'r0', 'r0' )}|{<n10> #vr.1 : Skip_Rule_1[SkipRule( ~sid, PR1, 'r0', 'b10' )]}|{<n11> Scan2( ~sid, PR1, 'r0', 'b0' )}}",fillcolor="#abdc9a",style="filled",fontcolor="black",role="Undefined"];
+n40[shape="record",label="{{<n13> Fr( ~sid )|<n14> Fr( ~bsk )|<n15> Fr( ~osk )}|{<n16> #vr.2 : Setup[Setup( )]}|{<n17> !Client( ~sid, 'B',\l&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;~bsk\l)\l|<n18> !Registered( ~sid,\l&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'B', 'g'^~bsk\l)\l|<n19> ProviderUnusedOTK( ~sid,\l&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'A',\l&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'g'^~osk\l)\l|<n20> ReceiverUnusedOTK( ~sid,\l&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'A',\l&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'g'^~osk,\l&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;~osk\l)\l|<n21> !Rules( ~sid,\l&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;\<\<'r0', 'b0'\>, \l&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;\<'r0', 'b10'\>, 'end'\l&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;\>\l)\l|<n22> Scan0( ~sid, 'spec',\l&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'rinit', 'b0'\l)\l|<n23> !SpecMode( 'spec' )|<n24> !ImplMode( PR1 )|<n25> !ImplMode( 'receiver'\l)\l|<n26> !Higher( 'r0',\l&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'rinit'\l)\l|<n27> !NotHigher( 'r0',\l&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'r0'\l)\l|<n28> !NotHigher( 'r0',\l&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'r70'\l)\l|<n29> !Higher( 'r70',\l&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'rinit'\l)\l|<n30> !Higher( 'r70', 'r0'\l)\l|<n31> !NotHigher( 'r70',\l&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'r70'\l)\l|<n32> !Decision( 'bneg1',\l&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'deny'\l)\l|<n33> !ReceiverDenies( 'bneg1'\l)\l|<n34> !Decision( 'b0',\l&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'deny'\l)\l|<n35> !ReceiverDenies( 'b0'\l)\l|<n36> !Decision( 'b10',\l&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'allow'\l)\l|<n37> !ReceiverAllows( 'b10'\l)\l|<n38> !Debit( 'b10', 'b9'\l)\l|<n39> Out( 'g'^~bsk )}}",fillcolor="#c3da98",style="filled",fontcolor="black",role="Undefined"];
+n46[shape="record",label="{{<n41> Scan0( ~sid, PR1, 'rinit', 'b0' )|<n42> !ImplMode( PR1 )|<n43> !Higher( 'r0', 'rinit' )}|{<n44> #vr.3 : Impl_Select_Better_0[SelectRule( ~sid, PR1, 'r0', 'b0' )]}|{<n45> Scan1( ~sid, PR1, 'r0', 'b0' )}}",fillcolor="#bdda99",style="filled",fontcolor="black",role="Undefined"];
+n52[shape="record",label="{{<n47> AccessReady( ~sid )|<n48> !Rules( ~sid,\l&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;\<\<'r0', 'b0'\>, \<'r0', 'b10'\>, 'end'\>\l)\l|<n49> !Registered( ~sid, 'B',\l&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'g'^~bsk\l)\l}|{<n50> #vr.4 : Provider_Start[AccessRequested( ~sid, 'A', 'B' )]}|{<n51> Scan0( ~sid, PR1, 'rinit', 'b0' )}}",fillcolor="#b7db99",style="filled",fontcolor="black",role="Undefined"];
+n57[shape="record",label="{{<n53> Scan2( ~sid, 'spec', 'r0', 'b0' )|<n54> !Decision( 'b0', 'deny' )}|{<n55> #vr.5 : Spec_Finish[SpecDecision( ~sid, 'A', 'B', 'b0', 'deny' )]}|{<n56> AccessReady( ~sid )}}",fillcolor="#b1dc9a",style="filled",fontcolor="black",role="Undefined"];
+n62[shape="record",label="{{<n58> Scan1( ~sid, 'spec', 'r0', 'b0' )|<n59> !NotHigher( 'r0', 'r0' )}|{<n60> #vr.6 : Skip_Rule_1[SkipRule( ~sid, 'spec', 'r0', 'b10' )]}|{<n61> Scan2( ~sid, 'spec', 'r0', 'b0' )}}",fillcolor="#abdc9a",style="filled",fontcolor="black",role="Undefined"];
+n68[shape="record",label="{{<n63> Scan0( ~sid, 'spec', 'rinit', 'b0' )|<n64> !SpecMode( 'spec' )|<n65> !Higher( 'r0', 'rinit' )}|{<n66> #vr.7 : Spec_Select_Better_0[SelectRule( ~sid, 'spec', 'r0', 'b0' )]}|{<n67> Scan1( ~sid, 'spec', 'r0', 'b0' )}}",fillcolor="#a4dd9b",style="filled",fontcolor="black",role="Undefined"];
+n7:n6 -> n3:n0[style="bold",weight="10.0"];
+n12:n11 -> n7:n4[style="bold",weight="10.0"];
+n40:n18 -> n52:n49[style="bold",weight="10.0",color="gray50"];
+n40:n21 -> n52:n48[style="bold",weight="10.0",color="gray50"];
+n40:n22 -> n68:n63[style="bold",weight="10.0"];
+n40:n23 -> n68:n64[style="bold",weight="10.0",color="gray50"];
+n40:n24 -> n46:n42[style="bold",weight="10.0",color="gray50"];
+n40:n26 -> n46:n43[style="bold",weight="10.0",color="gray50"];
+n40:n26 -> n68:n65[style="bold",weight="10.0",color="gray50"];
+n40:n27 -> n12:n9[style="bold",weight="10.0",color="gray50"];
+n40:n27 -> n62:n59[style="bold",weight="10.0",color="gray50"];
+n40:n34 -> n3:n1[style="bold",weight="10.0",color="gray50"];
+n40:n34 -> n57:n54[style="bold",weight="10.0",color="gray50"];
+n46:n45 -> n12:n8[style="bold",weight="10.0"];
+n52:n51 -> n46:n41[style="bold",weight="10.0"];
+n57:n56 -> n52:n47[style="bold",weight="10.0"];
+n62:n61 -> n57:n53[style="bold",weight="10.0"];
+n68:n67 -> n62:n58[style="bold",weight="10.0"];
+{
+rank="sink";
+n69[shape="plain",label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="3" CELLPADDING="1"><TR><TD ALIGN="LEFT" VALIGN="TOP"><FONT COLOR="#000000">PR1</FONT></TD> <TD ALIGN="LEFT" VALIGN="TOP">=</TD> <TD ALIGN="LEFT" VALIGN="TOP">'provider_eval'</TD></TR></TABLE>>];
+
+}
+n3:n2 -> n69[style="invis"];
+
+}

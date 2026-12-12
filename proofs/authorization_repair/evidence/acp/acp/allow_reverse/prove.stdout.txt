@@ -1,0 +1,27 @@
+
+==============================================================================
+summary of summaries:
+
+analyzed: acp/allow_reverse.spthy
+
+  output:          evidence/acp/acp/allow_reverse/proof.spthy
+  processing time: 101.60s
+  
+  evaluation_reachable (exists-trace): verified (8 steps)
+  spec_matches_reference (all-traces): verified (23 steps)
+  provider_matches_observation (all-traces): verified (6 steps)
+  receiver_matches_observation (all-traces): verified (6 steps)
+  policy_budget_agreement (all-traces): verified (42 steps)
+  provider_issue_requires_policy_allow (all-traces): verified (23 steps)
+  token_issue_requires_policy_allow (all-traces): verified (98 steps)
+  chat_requires_policy_allow (all-traces): verified (89 steps)
+  chat_requires_token_issue (all-traces): verified (27 steps)
+  chat_requires_decryption (all-traces): verified (27 steps)
+  provider_rejection_reachable (exists-trace): falsified - no trace found (8 steps)
+  receiver_evaluation_reachable (exists-trace): verified (6 steps)
+  provider_release_reachable (exists-trace): verified (7 steps)
+  token_issue_reachable (exists-trace): verified (10 steps)
+  chat_accept_reachable (exists-trace): verified (8 steps)
+  denied_chat_reachable (exists-trace): falsified - no trace found (158 steps)
+
+==============================================================================

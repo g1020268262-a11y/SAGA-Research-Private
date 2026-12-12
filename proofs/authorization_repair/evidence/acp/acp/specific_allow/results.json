@@ -1,0 +1,86 @@
+{
+  "model": "acp/specific_allow.spthy",
+  "sha256": "0a5018eb2080efdd7de43473a68507bc8fb32e3353f69d9eb82d00f214522dc5",
+  "flags": [],
+  "complete": true,
+  "matcher": {
+    "expected": 3,
+    "observed": 3,
+    "matching": [
+      [
+        108,
+        3
+      ],
+      [
+        0,
+        -1
+      ]
+    ]
+  },
+  "results": {
+    "evaluation_reachable": {
+      "kind": "exists-trace",
+      "outcome": "verified"
+    },
+    "spec_matches_reference": {
+      "kind": "all-traces",
+      "outcome": "verified"
+    },
+    "provider_matches_observation": {
+      "kind": "all-traces",
+      "outcome": "verified"
+    },
+    "receiver_matches_observation": {
+      "kind": "all-traces",
+      "outcome": "verified"
+    },
+    "policy_budget_agreement": {
+      "kind": "all-traces",
+      "outcome": "verified"
+    },
+    "provider_issue_requires_policy_allow": {
+      "kind": "all-traces",
+      "outcome": "verified"
+    },
+    "token_issue_requires_policy_allow": {
+      "kind": "all-traces",
+      "outcome": "verified"
+    },
+    "chat_requires_policy_allow": {
+      "kind": "all-traces",
+      "outcome": "verified"
+    },
+    "chat_requires_token_issue": {
+      "kind": "all-traces",
+      "outcome": "verified"
+    },
+    "chat_requires_decryption": {
+      "kind": "all-traces",
+      "outcome": "verified"
+    },
+    "provider_rejection_reachable": {
+      "kind": "exists-trace",
+      "outcome": "falsified"
+    },
+    "receiver_evaluation_reachable": {
+      "kind": "exists-trace",
+      "outcome": "verified"
+    },
+    "provider_release_reachable": {
+      "kind": "exists-trace",
+      "outcome": "verified"
+    },
+    "token_issue_reachable": {
+      "kind": "exists-trace",
+      "outcome": "verified"
+    },
+    "chat_accept_reachable": {
+      "kind": "exists-trace",
+      "outcome": "verified"
+    },
+    "denied_chat_reachable": {
+      "kind": "exists-trace",
+      "outcome": "falsified"
+    }
+  }
+}

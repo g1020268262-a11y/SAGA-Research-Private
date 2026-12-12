@@ -1,0 +1,638 @@
+theory Saga_OTK_Grant
+
+begin
+
+// Function signature and definition of the equational theory E
+
+builtins: diffie-hellman
+functions: fst/1, h/1, pair/2, pk/1, sdec/2, senc/2, sign/2, snd/1,
+           true/0, verify/3
+equations:
+    fst(<x.1, x.2>) = x.1,
+    sdec(senc(x.1, x.2), x.2) = x.1,
+    snd(<x.1, x.2>) = x.2,
+    verify(sign(x.1, x.2), x.1, pk(x.2)) = true
+
+builtin  diffie-hellman
+
+builtin  symmetric-encryption
+
+builtin  hashing
+
+builtin  signing
+
+restriction Equality:
+  "∀ x y #i. (Eq( x, y ) @ #i) ⇒ (x = y)"
+  // safety formula
+
+restriction UniqueSetup:
+  "∀ #i #j. ((Setup( ) @ #i) ∧ (Setup( ) @ #j)) ⇒ (#i = #j)"
+  // safety formula
+
+rule (modulo E) Setup:
+   [ Fr( ~issuer ), Fr( ~bsk ), Fr( ~csk ), Fr( ~otk1 ), Fr( ~otk2 ) ]
+  --[ Setup( ), LongTermKey( 'B', ~bsk ), LongTermKey( 'C', ~csk ) ]->
+   [
+   !SigningKey( ~issuer ), !Trust( pk(~issuer) ), Out( pk(~issuer) ),
+   !Client( 'B', ~bsk ), !Client( 'C', ~csk ), !Registered( 'B', 'g'^~bsk ),
+   !Registered( 'C', 'g'^~csk ), !ProviderAllows( 'A', 'B' ),
+   !LocalAllows( 'A', 'B' ), !PositiveProviderBudget( 'A', 'B' ),
+   CPolicyInitialization( 'A', 'C' ), CQuotaInitialization( 'A', 'C' ),
+   ACTQuotaInitialization( ), !PositiveACTQuota( 'q50' ),
+   !ACTDebit( 'q50', 'q49' ), ProviderCredit( 'A', 'B' ),
+   ProviderUnusedOTK( 'A', 'g'^~otk1 ), ProviderUnusedOTK( 'A', 'g'^~otk2 ),
+   ReceiverUnusedOTK( 'A', 'g'^~otk1, ~otk1 ),
+   ReceiverUnusedOTK( 'A', 'g'^~otk2, ~otk2 ),
+   Out( <'registered_public_keys', 'g'^~bsk, 'g'^~csk> )
+   ]
+
+rule (modulo E) Initialize_C_Quota:
+   [ CQuotaInitialization( receiver, sender ) ]
+  -->
+   [
+   !NoProviderCredit( receiver, sender ),
+   !InitialZeroBudget( receiver, sender )
+   ]
+
+rule (modulo E) Initialize_ACT_Quota:
+   [ ACTQuotaInitialization( ) ] --> [ !ConfiguredACTQuota( 'q50' ) ]
+
+rule (modulo E) Initialize_C_Policy:
+   [ CPolicyInitialization( receiver, sender ) ]
+  -->
+   [
+   !ProviderAllows( receiver, sender ),
+   !ExplicitlyDenied( receiver, sender )
+   ]
+
+rule (modulo E) Sender_Requests_Access:
+   [ !Client( sender, sk ), Fr( ~request ) ]
+  --[ AccessRequested( 'A', sender, ~request ) ]->
+   [ TLSAccessRequest( sender, 'Provider', 'A', ~request ) ]
+
+rule (modulo E) Provider_Issues_OTK:
+   [
+   Fr( ~gid ), !SigningKey( issuer ),
+   TLSAccessRequest( sender, 'Provider', receiver, request ),
+   !Registered( sender, pac ), !ProviderAllows( receiver, sender ),
+   !PositiveProviderBudget( receiver, sender ),
+   ProviderCredit( receiver, sender ), ProviderUnusedOTK( receiver, otk )
+   ]
+  --[
+  ProviderIssue( receiver, sender, otk ),
+  GrantSigned( receiver, sender, pac, otk,
+               <<'SAGA_OTK_grant_v1', ~gid, sender, pac, receiver, 'pacA', h(otk)>, 
+                sign(<'SAGA_OTK_grant_v1', ~gid, sender, pac, receiver, 'pacA', h(otk)>,
+                     issuer)
+               >
+  ),
+  ProviderQuotaExhausted( receiver, sender ),
+  ProviderHTTPStatus( receiver, sender, '200', 'issued' )
+  ]->
+   [
+   !NoProviderCredit( receiver, sender ),
+   !DepletedPositiveBudget( receiver, sender ),
+   Out( <otk, 
+         <'SAGA_OTK_grant_v1', ~gid, sender, pac, receiver, 'pacA', h(otk)>, 
+         sign(<'SAGA_OTK_grant_v1', ~gid, sender, pac, receiver, 'pacA', h(otk)>,
+              issuer)
+        >
+   ),
+   TLSOTKResponse( 'Provider', sender, receiver, request, otk,
+                   <<'SAGA_OTK_grant_v1', ~gid, sender, pac, receiver, 'pacA', h(otk)>, 
+                    sign(<'SAGA_OTK_grant_v1', ~gid, sender, pac, receiver, 'pacA', h(otk)>,
+                         issuer)
+                   >
+   )
+   ]
+
+rule (modulo E) Provider_Rejects_Initial_Zero_Request:
+   [
+   TLSAccessRequest( sender, 'Provider', receiver, request ),
+   !ProviderAllows( receiver, sender ),
+   !NoProviderCredit( receiver, sender ),
+   !InitialZeroBudget( receiver, sender )
+   ]
+  --[
+  ProviderRejectExhausted( receiver, sender ),
+  ProviderHTTPStatus( receiver, sender, '403', 'initial_zero_budget' )
+  ]->
+   [ ]
+
+rule (modulo E) Provider_Rejects_Exhausted_Request:
+   [
+   TLSAccessRequest( sender, 'Provider', receiver, request ),
+   !ProviderAllows( receiver, sender ),
+   !NoProviderCredit( receiver, sender ),
+   !DepletedPositiveBudget( receiver, sender )
+   ]
+  --[
+  ProviderRejectExhausted( receiver, sender ),
+  ProviderHTTPStatus( receiver, sender, '404', 'depleted_positive_budget' )
+  ]->
+   [ ]
+
+rule (modulo E) Sender_Receives_OTK:
+   [
+   TLSOTKResponse( 'Provider', sender, receiver, request, otk, grant ),
+   !Client( sender, sk )
+   ]
+  --[ OTKReceived( receiver, sender, otk ) ]->
+   [
+   !HeldOTK( sender, receiver, otk, grant ),
+   ForwardPermit( sender, receiver, otk )
+   ]
+
+rule (modulo E) B_Forwards_OTK_To_C:
+   [
+   !HeldOTK( 'B', receiver, otk, grant ),
+   ForwardPermit( 'B', receiver, otk )
+   ]
+  --[ ForwardOTK( receiver, 'B', 'C', otk ) ]->
+   [ ForwardDelivery( 'B', 'C', receiver, otk, grant ) ]
+
+rule (modulo E) C_Receives_Forwarded_OTK:
+   [ ForwardDelivery( 'B', 'C', receiver, otk, grant ), !Client( 'C', sk ) ]
+  --[ ForwardReceived( receiver, 'B', 'C', otk ) ]->
+   [ !HeldOTK( 'C', receiver, otk, grant ) ]
+
+rule (modulo E) Sender_Requests_Token:
+   [
+   !Client( sender, sk ), !HeldOTK( sender, receiver, otk, grant ),
+   Fr( ~sid )
+   ]
+  --[ TokenRequested( receiver, sender, otk, ~sid ) ]->
+   [
+   TLSTokenRequest( sender, receiver, ~sid, otk, 'g'^sk, grant ),
+   WaitingForToken( receiver, sender, ~sid, otk, sk )
+   ]
+
+rule (modulo E) Receiver_Rejects_Local_Policy:
+   [
+   TLSTokenRequest( sender, receiver, sid, otk, pac, grant ),
+   !Registered( sender, pac ), !ExplicitlyDenied( receiver, sender )
+   ]
+  --[ ReceiverRejectPolicy( receiver, sender, otk, pac ) ]->
+   [ ]
+
+rule (modulo E) Receiver_Rejects_Other_Grantee:
+   [
+   TLSTokenRequest( 'C', receiver, sid, otk, pac,
+                    <<'SAGA_OTK_grant_v1', gid, 'B', other, receiver, 'pacA', h(otk)>, sig>
+   ),
+   !Registered( 'C', pac ), !LocalAllows( receiver, 'C' )
+   ]
+  --[ WrongGranteeRejected( receiver, 'C', otk ) ]->
+   [ ]
+
+rule (modulo E) Receiver_Issues_Token:
+   [
+   TLSTokenRequest( sender, receiver, sid, otk, pac,
+                    <<'SAGA_OTK_grant_v1', gid, sender, pac, receiver, 'pacA', h(otk)>, sig>
+   ),
+   !Registered( sender, pac ), !LocalAllows( receiver, sender ),
+   !Trust( vk ), !ConfiguredACTQuota( quota ),
+   ReceiverUnusedOTK( receiver, otk, otk_secret ), Fr( ~token )
+   ]
+  --[
+  Eq( verify(sig,
+             <'SAGA_OTK_grant_v1', gid, sender, pac, receiver, 'pacA', h(otk)>, vk),
+      true
+  ),
+  GrantVerified( receiver, sender, pac, otk,
+                 <<'SAGA_OTK_grant_v1', gid, sender, pac, receiver, 'pacA', h(otk)>, sig>
+  ),
+  ReceiverTokenIssued( receiver, sender, otk, ~token, pac ),
+  ACTInitialQuota( receiver, sender, otk, ~token, pac, quota )
+  ]->
+   [
+   TLSTokenResponse( receiver, sender, sid,
+                     senc(<'ACT', ~token, pac, quota>,
+                          h(<'access-control-shdk-exchange', pac^otk_secret>))
+   ),
+   ActiveToken( receiver, sender, otk, ~token, pac,
+                senc(<'ACT', ~token, pac, quota>,
+                     h(<'access-control-shdk-exchange', pac^otk_secret>)),
+                quota
+   )
+   ]
+
+rule (modulo E) Sender_Decrypts_Token:
+   [
+   WaitingForToken( receiver, sender, sid, otk, sk ),
+   TLSTokenResponse( receiver, sender, sid,
+                     senc(<'ACT', token, 'g'^sk, quota>,
+                          h(<'access-control-shdk-exchange', otk^sk>))
+   )
+   ]
+  --[
+  ClientDecryptedToken( receiver, sender, otk, token, 'g'^sk ),
+  ClientDecryptedACTQuota( receiver, sender, otk, token, 'g'^sk, quota )
+  ]->
+   [
+   ReadyForApplication( receiver, sender, otk, token, 'g'^sk,
+                        senc(<'ACT', token, 'g'^sk, quota>,
+                             h(<'access-control-shdk-exchange', otk^sk>)),
+                        quota
+   )
+   ]
+
+rule (modulo E) Sender_Sends_Application_Request:
+   [
+   ReadyForApplication( receiver, sender, otk, token, pac, encrypted, quota
+   )
+   ]
+  --[ ClientSendsRequest( receiver, sender, otk, token, pac ) ]->
+   [ TLSApplicationRequest( sender, receiver, encrypted ) ]
+
+rule (modulo E) Receiver_Accepts_Application_Request:
+   [
+   TLSApplicationRequest( sender, receiver, encrypted ),
+   !Registered( sender, pac ),
+   ActiveToken( receiver, sender, otk, token, pac, encrypted, quota ),
+   !PositiveACTQuota( quota ), !ACTDebit( quota, next_quota )
+   ]
+  --[
+  RequestAccepted( receiver, sender, otk, token, pac ),
+  AcceptedACTQuota( receiver, sender, otk, token, pac, quota, next_quota ),
+  BackendExecuted( receiver, sender, otk, token, pac )
+  ]->
+   [ SpentObservedToken( receiver, sender, otk, token, pac, next_quota ) ]
+
+rule (modulo E) Receiver_Rejects_Zero_ACT_Quota:
+   [
+   TLSApplicationRequest( sender, receiver, encrypted ),
+   !Registered( sender, pac ),
+   ActiveToken( receiver, sender, otk, token, pac, encrypted, 'q0' )
+   ]
+  --[ ApplicationRejectedZeroACTQuota( receiver, sender, otk, token, pac )
+  ]->
+   [ ]
+
+lemma normal_B_completes:
+  exists-trace
+  "∃ k t pac #i #j #l.
+    ((((ProviderIssue( 'A', 'B', k ) @ #i) ∧
+       (ClientDecryptedToken( 'A', 'B', k, t, pac ) @ #j)) ∧
+      (RequestAccepted( 'A', 'B', k, t, pac ) @ #l)) ∧
+     (#i < #j)) ∧
+    (#j < #l)"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ k t pac #i #j #l.
+  (ProviderIssue( 'A', 'B', k ) @ #i) ∧
+  (ClientDecryptedToken( 'A', 'B', k, t, pac ) @ #j) ∧
+  (RequestAccepted( 'A', 'B', k, t, pac ) @ #l)
+ ∧
+  (#i < #j) ∧ (#j < #l)"
+*/
+by sorry
+
+lemma normal_C_completes:
+  exists-trace
+  "∃ k t pac #i #j #l.
+    ((((ProviderIssue( 'A', 'C', k ) @ #i) ∧
+       (ClientDecryptedToken( 'A', 'C', k, t, pac ) @ #j)) ∧
+      (RequestAccepted( 'A', 'C', k, t, pac ) @ #l)) ∧
+     (#i < #j)) ∧
+    (#j < #l)"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ k t pac #i #j #l.
+  (ProviderIssue( 'A', 'C', k ) @ #i) ∧
+  (ClientDecryptedToken( 'A', 'C', k, t, pac ) @ #j) ∧
+  (RequestAccepted( 'A', 'C', k, t, pac ) @ #l)
+ ∧
+  (#i < #j) ∧ (#j < #l)"
+*/
+by sorry
+
+lemma transfer_after_C_exhaustion_completes:
+  exists-trace
+  "∃ kc kb tc tb pac #ic #ac #deny #ib #f #r #ab.
+    (((((((((((((((ProviderIssue( 'A', 'C', kc ) @ #ic) ∧
+                  (RequestAccepted( 'A', 'C', kc, tc, pac ) @ #ac)) ∧
+                 (ProviderRejectExhausted( 'A', 'C' ) @ #deny)) ∧
+                (ProviderHTTPStatus( 'A', 'C', '404', 'depleted_positive_budget'
+                 ) @ #deny)) ∧
+               (ProviderIssue( 'A', 'B', kb ) @ #ib)) ∧
+              (ForwardOTK( 'A', 'B', 'C', kb ) @ #f)) ∧
+             (ForwardReceived( 'A', 'B', 'C', kb ) @ #r)) ∧
+            (RequestAccepted( 'A', 'C', kb, tb, pac ) @ #ab)) ∧
+           (#ic < #ac)) ∧
+          (#ac < #deny)) ∧
+         (#deny < #f)) ∧
+        (#deny < #ib)) ∧
+       (#ib < #f)) ∧
+      (#f < #r)) ∧
+     (#r < #ab)) ∧
+    (¬(kc = kb))"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ kc kb tc tb pac #ic #ac #deny #ib #f #r #ab.
+  (ProviderIssue( 'A', 'C', kc ) @ #ic) ∧
+  (RequestAccepted( 'A', 'C', kc, tc, pac ) @ #ac) ∧
+  (ProviderRejectExhausted( 'A', 'C' ) @ #deny) ∧
+  (ProviderHTTPStatus( 'A', 'C', '404', 'depleted_positive_budget'
+   ) @ #deny) ∧
+  (ProviderIssue( 'A', 'B', kb ) @ #ib) ∧
+  (ForwardOTK( 'A', 'B', 'C', kb ) @ #f) ∧
+  (ForwardReceived( 'A', 'B', 'C', kb ) @ #r) ∧
+  (RequestAccepted( 'A', 'C', kb, tb, pac ) @ #ab)
+ ∧
+  (#ic < #ac) ∧
+  (#ac < #deny) ∧
+  (#deny < #f) ∧
+  (#deny < #ib) ∧
+  (#ib < #f) ∧
+  (#f < #r) ∧
+  (#r < #ab) ∧
+  (¬(kc = kb))"
+*/
+by sorry
+
+lemma provider_per_sender_issuance_limit:
+  all-traces
+  "∀ a s k1 k2 #i #j.
+    ((ProviderIssue( a, s, k1 ) @ #i) ∧ (ProviderIssue( a, s, k2 ) @ #j)) ⇒
+    (#i = #j)"
+/*
+guarded formula characterizing all counter-examples:
+"∃ a s k1 k2 #i #j.
+  (ProviderIssue( a, s, k1 ) @ #i) ∧ (ProviderIssue( a, s, k2 ) @ #j)
+ ∧
+  ¬(#i = #j)"
+*/
+by sorry
+
+lemma provider_issues_each_OTK_once:
+  all-traces
+  "∀ a s1 s2 k #i #j.
+    ((ProviderIssue( a, s1, k ) @ #i) ∧ (ProviderIssue( a, s2, k ) @ #j)) ⇒
+    (#i = #j)"
+/*
+guarded formula characterizing all counter-examples:
+"∃ a s1 s2 k #i #j.
+  (ProviderIssue( a, s1, k ) @ #i) ∧ (ProviderIssue( a, s2, k ) @ #j)
+ ∧
+  ¬(#i = #j)"
+*/
+by sorry
+
+lemma receiver_consumes_each_OTK_once:
+  all-traces
+  "∀ a s1 s2 k t1 t2 p1 p2 #i #j.
+    ((ReceiverTokenIssued( a, s1, k, t1, p1 ) @ #i) ∧
+     (ReceiverTokenIssued( a, s2, k, t2, p2 ) @ #j)) ⇒
+    (#i = #j)"
+/*
+guarded formula characterizing all counter-examples:
+"∃ a s1 s2 k t1 t2 p1 p2 #i #j.
+  (ReceiverTokenIssued( a, s1, k, t1, p1 ) @ #i) ∧
+  (ReceiverTokenIssued( a, s2, k, t2, p2 ) @ #j)
+ ∧
+  ¬(#i = #j)"
+*/
+by sorry
+
+lemma accepted_request_has_matching_token_and_decryption:
+  all-traces
+  "∀ a s k t pac #i.
+    (RequestAccepted( a, s, k, t, pac ) @ #i) ⇒
+    (∃ #j #l.
+      (((ReceiverTokenIssued( a, s, k, t, pac ) @ #j) ∧
+        (ClientDecryptedToken( a, s, k, t, pac ) @ #l)) ∧
+       (#j < #l)) ∧
+      (#l < #i))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ a s k t pac #i.
+  (RequestAccepted( a, s, k, t, pac ) @ #i)
+ ∧
+  ∀ #j #l.
+   (ReceiverTokenIssued( a, s, k, t, pac ) @ #j) ∧
+   (ClientDecryptedToken( a, s, k, t, pac ) @ #l)
+  ⇒
+   ((¬(#j < #l)) ∨ (¬(#l < #i)))"
+*/
+by sorry
+
+lemma long_term_keys_not_disclosed:
+  all-traces
+  "∀ s sk #i #j. ((LongTermKey( s, sk ) @ #i) ∧ (K( sk ) @ #j)) ⇒ (⊥)"
+/*
+guarded formula characterizing all counter-examples:
+"∃ s sk #i #j. (LongTermKey( s, sk ) @ #i) ∧ (K( sk ) @ #j)"
+*/
+by sorry
+
+lemma successful_use_requires_issue_to_same_sender:
+  all-traces
+  "∀ a s k t pac #i.
+    (RequestAccepted( a, s, k, t, pac ) @ #i) ⇒
+    (∃ #j. (ProviderIssue( a, s, k ) @ #j) ∧ (#j < #i))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ a s k t pac #i.
+  (RequestAccepted( a, s, k, t, pac ) @ #i)
+ ∧
+  ∀ #j. (ProviderIssue( a, s, k ) @ #j) ⇒ ¬(#j < #i)"
+*/
+by sorry
+
+lemma sender_uses_at_most_one_distinct_OTK:
+  all-traces
+  "∀ a s k1 k2 t1 t2 p1 p2 #i #j.
+    ((RequestAccepted( a, s, k1, t1, p1 ) @ #i) ∧
+     (RequestAccepted( a, s, k2, t2, p2 ) @ #j)) ⇒
+    (k1 = k2)"
+/*
+guarded formula characterizing all counter-examples:
+"∃ a s k1 k2 t1 t2 p1 p2 #i #j.
+  (RequestAccepted( a, s, k1, t1, p1 ) @ #i) ∧
+  (RequestAccepted( a, s, k2, t2, p2 ) @ #j)
+ ∧
+  ¬(k1 = k2)"
+*/
+by sorry
+
+lemma accepted_application_has_positive_ACT_quota:
+  all-traces
+  "∀ a s k t pac #i.
+    (RequestAccepted( a, s, k, t, pac ) @ #i) ⇒
+    (AcceptedACTQuota( a, s, k, t, pac, 'q50', 'q49' ) @ #i)"
+/*
+guarded formula characterizing all counter-examples:
+"∃ a s k t pac #i.
+  (RequestAccepted( a, s, k, t, pac ) @ #i)
+ ∧
+  ¬(AcceptedACTQuota( a, s, k, t, pac, 'q50', 'q49' ) @ #i)"
+*/
+by sorry
+
+lemma accepted_application_has_backend_execution:
+  all-traces
+  "∀ a s k t pac #i.
+    (RequestAccepted( a, s, k, t, pac ) @ #i) ⇒
+    (BackendExecuted( a, s, k, t, pac ) @ #i)"
+/*
+guarded formula characterizing all counter-examples:
+"∃ a s k t pac #i.
+  (RequestAccepted( a, s, k, t, pac ) @ #i)
+ ∧
+  ¬(BackendExecuted( a, s, k, t, pac ) @ #i)"
+*/
+by sorry
+
+lemma backend_requires_matching_token_decryption:
+  all-traces
+  "∀ a s k t pac #i.
+    (BackendExecuted( a, s, k, t, pac ) @ #i) ⇒
+    (∃ #j #l.
+      (((ReceiverTokenIssued( a, s, k, t, pac ) @ #j) ∧
+        (ClientDecryptedToken( a, s, k, t, pac ) @ #l)) ∧
+       (#j < #l)) ∧
+      (#l < #i))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ a s k t pac #i.
+  (BackendExecuted( a, s, k, t, pac ) @ #i)
+ ∧
+  ∀ #j #l.
+   (ReceiverTokenIssued( a, s, k, t, pac ) @ #j) ∧
+   (ClientDecryptedToken( a, s, k, t, pac ) @ #l)
+  ⇒
+   ((¬(#j < #l)) ∨ (¬(#l < #i)))"
+*/
+by sorry
+
+lemma zero_budget_C_never_issued:
+  all-traces "∀ k #i. (ProviderIssue( 'A', 'C', k ) @ #i) ⇒ (⊥)"
+/*
+guarded formula characterizing all counter-examples:
+"∃ k #i. (ProviderIssue( 'A', 'C', k ) @ #i)"
+*/
+by sorry
+
+lemma zero_budget_C_uses_zero_OTKs:
+  all-traces
+  "∀ k t pac #i. (RequestAccepted( 'A', 'C', k, t, pac ) @ #i) ⇒ (⊥)"
+/*
+guarded formula characterizing all counter-examples:
+"∃ k t pac #i. (RequestAccepted( 'A', 'C', k, t, pac ) @ #i)"
+*/
+by sorry
+
+lemma zero_budget_C_first_request_without_issue:
+  exists-trace
+  "∃ k t pac #deny #ib #f #r #ti #dec #accepted.
+    (((((((((((((((ProviderRejectExhausted( 'A', 'C' ) @ #deny) ∧
+                  (ProviderHTTPStatus( 'A', 'C', '403', 'initial_zero_budget' ) @ #deny)) ∧
+                 (ProviderIssue( 'A', 'B', k ) @ #ib)) ∧
+                (ForwardOTK( 'A', 'B', 'C', k ) @ #f)) ∧
+               (ForwardReceived( 'A', 'B', 'C', k ) @ #r)) ∧
+              (ReceiverTokenIssued( 'A', 'C', k, t, pac ) @ #ti)) ∧
+             (ClientDecryptedToken( 'A', 'C', k, t, pac ) @ #dec)) ∧
+            (RequestAccepted( 'A', 'C', k, t, pac ) @ #accepted)) ∧
+           (#deny < #ib)) ∧
+          (#ib < #f)) ∧
+         (#f < #r)) ∧
+        (#r < #ti)) ∧
+       (#ti < #dec)) ∧
+      (#dec < #accepted)) ∧
+     (¬(∃ kc #ic. ProviderIssue( 'A', 'C', kc ) @ #ic))) ∧
+    (¬(∃ k0 t0 pac0 #earlier.
+        (RequestAccepted( 'A', 'C', k0, t0, pac0 ) @ #earlier) ∧
+        (#earlier < #accepted)))"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ k t pac #deny #ib #f #r #ti #dec #accepted.
+  (ProviderRejectExhausted( 'A', 'C' ) @ #deny) ∧
+  (ProviderHTTPStatus( 'A', 'C', '403', 'initial_zero_budget' ) @ #deny) ∧
+  (ProviderIssue( 'A', 'B', k ) @ #ib) ∧
+  (ForwardOTK( 'A', 'B', 'C', k ) @ #f) ∧
+  (ForwardReceived( 'A', 'B', 'C', k ) @ #r) ∧
+  (ReceiverTokenIssued( 'A', 'C', k, t, pac ) @ #ti) ∧
+  (ClientDecryptedToken( 'A', 'C', k, t, pac ) @ #dec) ∧
+  (RequestAccepted( 'A', 'C', k, t, pac ) @ #accepted)
+ ∧
+  (#deny < #ib) ∧
+  (#ib < #f) ∧
+  (#f < #r) ∧
+  (#r < #ti) ∧
+  (#ti < #dec) ∧
+  (#dec < #accepted) ∧
+  (∀ kc #ic. (ProviderIssue( 'A', 'C', kc ) @ #ic) ⇒ ⊥) ∧
+  (∀ k0 t0 pac0 #earlier.
+    (RequestAccepted( 'A', 'C', k0, t0, pac0 ) @ #earlier)
+   ⇒
+    ¬(#earlier < #accepted))"
+*/
+by sorry
+
+lemma issued_ACT_requires_bound_grant:
+  all-traces
+  "∀ a s k t p #i.
+    (ReceiverTokenIssued( a, s, k, t, p ) @ #i) ⇒
+    (∃ g #j.
+      ((GrantVerified( a, s, p, k, g ) @ #i) ∧
+       (GrantSigned( a, s, p, k, g ) @ #j)) ∧
+      (#j < #i))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ a s k t p #i.
+  (ReceiverTokenIssued( a, s, k, t, p ) @ #i)
+ ∧
+  ∀ g #j.
+   (GrantVerified( a, s, p, k, g ) @ #i) ∧
+   (GrantSigned( a, s, p, k, g ) @ #j)
+  ⇒
+   ¬(#j < #i)"
+*/
+by sorry
+
+lemma rejection_preserves_legitimate_use:
+  exists-trace
+  "∃ k t p #i #j #l.
+    ((((ForwardReceived( 'A', 'B', 'C', k ) @ #i) ∧
+       (WrongGranteeRejected( 'A', 'C', k ) @ #j)) ∧
+      (RequestAccepted( 'A', 'B', k, t, p ) @ #l)) ∧
+     (#i < #j)) ∧
+    (#j < #l)"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ k t p #i #j #l.
+  (ForwardReceived( 'A', 'B', 'C', k ) @ #i) ∧
+  (WrongGranteeRejected( 'A', 'C', k ) @ #j) ∧
+  (RequestAccepted( 'A', 'B', k, t, p ) @ #l)
+ ∧
+  (#i < #j) ∧ (#j < #l)"
+*/
+by sorry
+
+lemma no_local_denial_issues_ACT:
+  all-traces
+  "∀ k t p #i. (ReceiverTokenIssued( 'A', 'C', k, t, p ) @ #i) ⇒ (⊥)"
+/*
+guarded formula characterizing all counter-examples:
+"∃ k t p #i. (ReceiverTokenIssued( 'A', 'C', k, t, p ) @ #i)"
+*/
+by sorry
+
+lemma forwarded_request_rejected_by_policy:
+  exists-trace
+  "∃ k p #i #j.
+    ((ForwardReceived( 'A', 'B', 'C', k ) @ #i) ∧
+     (ReceiverRejectPolicy( 'A', 'C', k, p ) @ #j)) ∧
+    (#i < #j)"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ k p #i #j.
+  (ForwardReceived( 'A', 'B', 'C', k ) @ #i) ∧
+  (ReceiverRejectPolicy( 'A', 'C', k, p ) @ #j)
+ ∧
+  #i < #j"
+*/
+by sorry
+
+end

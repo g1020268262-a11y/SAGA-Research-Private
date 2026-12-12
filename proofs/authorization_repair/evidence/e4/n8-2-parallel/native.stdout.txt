@@ -1,0 +1,217 @@
+19:14:18 [NETWORK] Incoming connection from ('127.0.0.1', 23456).
+19:14:18 [CRYPTO] Verifying initiator@example.com:agent's stamp from the Provider.
+19:14:18 [CRYPTO] Verifying initiator@example.com:agent's user certificate.
+19:14:18 [CRYPTO] Verifying initiator@example.com:agent's signature.
+19:14:18 [ACCESS] No valid received token found. For initiator@example.com:agent. Generating new one.
+19:14:18 [ACCESS] Derived SDHK: [REDACTED]
+19:14:18 [ACCESS] Generated token: [REDACTED]
+19:14:18 [OVERHEAD] agent:token_recv: 0.015625
+19:14:18 [OVERHEAD] agent:communication_proto_recv: 0.015625
+19:14:18 [AGENT] Starting conversation with initiator@example.com:agent.
+19:14:18 [ERROR] Error receiving data: Expecting value: line 1 column 1 (char 0) 
+19:14:18 [WARNING] Failed to parse incoming socket message; connection may have closed abruptly during reception. 
+19:14:18 [OVERHEAD] agent:communication_conv_recv: 0.0
+19:14:18 [OVERHEAD] agent:llm_backend_recv: 0.0
+19:14:18 [NETWORK] Attempting to close connection.
+19:14:18 [NETWORK] Connection succesfully closed.
+19:14:18 [NETWORK] Incoming connection from ('127.0.0.1', 23456).
+19:14:18 [CRYPTO] Verifying initiator@example.com:agent's stamp from the Provider.
+19:14:18 [CRYPTO] Verifying initiator@example.com:agent's user certificate.
+19:14:18 [CRYPTO] Verifying initiator@example.com:agent's signature.
+19:14:18 [OVERHEAD] agent:communication_proto_recv: 0.015625
+19:14:18 [ACCESS] Valid token found. Will accept conversation.
+19:14:18 [AGENT] Received: 'request-0'
+19:14:18 [AGENT] Sent: 'continue'
+19:14:18 [AGENT] Received: 'request-1'
+19:14:18 [AGENT] Sent: 'continue'
+19:14:18 [AGENT] Received: 'request-2'
+19:14:18 [AGENT] Sent: 'continue'
+19:14:18 [AGENT] Received: 'request-3'
+19:14:18 [AGENT] Sent: 'continue'
+19:14:18 [AGENT] Received: 'request-4'
+19:14:18 [AGENT] Sent: 'continue'
+19:14:18 [AGENT] Received: 'request-5'
+19:14:18 [AGENT] Sent: 'continue'
+19:14:18 [AGENT] Received: 'request-6'
+19:14:18 [AGENT] Sent: 'continue'
+19:14:18 [AGENT] Received: 'request-7'
+19:14:18 [AGENT] Sent: 'continue'
+19:14:18 [AGENT] Received: 'request-8'
+19:14:18 [AGENT] Sent: 'continue'
+19:14:18 [AGENT] Received: 'request-9'
+19:14:18 [AGENT] Sent: 'continue'
+19:14:18 [AGENT] Received: 'request-10'
+19:14:18 [AGENT] Sent: 'continue'
+19:14:18 [AGENT] Received: 'request-11'
+19:14:18 [AGENT] Sent: 'continue'
+19:14:18 [AGENT] Received: 'request-12'
+19:14:18 [AGENT] Sent: 'continue'
+19:14:18 [AGENT] Received: 'request-13'
+19:14:18 [AGENT] Sent: 'continue'
+19:14:18 [AGENT] Received: 'request-14'
+19:14:18 [AGENT] Sent: 'continue'
+19:14:18 [AGENT] Received: 'request-15'
+19:14:18 [AGENT] Sent: 'continue'
+19:14:18 [AGENT] Received: 'request-16'
+19:14:18 [AGENT] Sent: 'continue'
+19:14:18 [AGENT] Received: 'request-17'
+19:14:18 [AGENT] Sent: 'continue'
+19:14:18 [AGENT] Received: 'request-18'
+19:14:18 [AGENT] Sent: 'continue'
+19:14:18 [AGENT] Received: 'request-19'
+19:14:18 [AGENT] Sent: 'continue'
+19:14:18 [AGENT] Received: 'request-20'
+19:14:18 [AGENT] Sent: 'continue'
+19:14:18 [AGENT] Received: 'request-21'
+19:14:18 [AGENT] Sent: 'continue'
+19:14:18 [AGENT] Received: 'request-22'
+19:14:18 [AGENT] Sent: 'continue'
+19:14:18 [AGENT] Received: 'request-23'
+19:14:18 [AGENT] Sent: 'continue'
+19:14:18 [AGENT] Received: 'request-24'
+19:14:18 [AGENT] Sent: 'continue'
+19:14:18 [AGENT] Received: 'request-25'
+19:14:18 [AGENT] Sent: 'continue'
+19:14:18 [AGENT] Received: 'request-26'
+19:14:18 [AGENT] Sent: 'continue'
+19:14:18 [AGENT] Received: 'request-27'
+19:14:18 [AGENT] Sent: 'continue'
+19:14:18 [AGENT] Received: 'request-28'
+19:14:18 [AGENT] Sent: 'continue'
+19:14:18 [AGENT] Received: 'request-29'
+19:14:18 [AGENT] Sent: 'continue'
+19:14:18 [AGENT] Received: 'request-30'
+19:14:18 [AGENT] Sent: 'continue'
+19:14:18 [AGENT] Received: 'request-31'
+19:14:18 [AGENT] Sent: 'continue'
+19:14:18 [AGENT] Received: 'request-32'
+19:14:18 [AGENT] Sent: 'continue'
+19:14:18 [AGENT] Received: 'request-33'
+19:14:18 [AGENT] Sent: 'continue'
+19:14:18 [AGENT] Received: 'request-34'
+19:14:18 [AGENT] Sent: 'continue'
+19:14:18 [AGENT] Received: 'request-35'
+19:14:18 [AGENT] Sent: 'continue'
+19:14:18 [AGENT] Received: 'request-36'
+19:14:18 [AGENT] Sent: 'continue'
+19:14:18 [AGENT] Received: 'request-37'
+19:14:18 [AGENT] Sent: 'continue'
+19:14:18 [AGENT] Received: 'request-38'
+19:14:18 [AGENT] Sent: 'continue'
+19:14:18 [AGENT] Received: 'request-39'
+19:14:18 [AGENT] Sent: 'continue'
+19:14:18 [AGENT] Received: 'request-40'
+19:14:18 [AGENT] Sent: 'continue'
+19:14:18 [AGENT] Received: 'request-41'
+19:14:18 [AGENT] Sent: 'continue'
+19:14:18 [AGENT] Received: 'request-42'
+19:14:18 [AGENT] Sent: 'continue'
+19:14:18 [AGENT] Received: 'request-43'
+19:14:18 [AGENT] Sent: 'continue'
+19:14:18 [AGENT] Received: 'request-44'
+19:14:18 [AGENT] Sent: 'continue'
+19:14:18 [AGENT] Received: 'request-45'
+19:14:18 [AGENT] Sent: 'continue'
+19:14:18 [AGENT] Received: 'request-46'
+19:14:18 [AGENT] Sent: 'continue'
+19:14:18 [AGENT] Received: 'request-47'
+19:14:18 [AGENT] Sent: 'continue'
+19:14:18 [AGENT] Received: 'request-48'
+19:14:18 [AGENT] Sent: 'continue'
+19:14:18 [ERROR] Error receiving data: Expecting value: line 1 column 1 (char 0) 
+19:14:18 [WARNING] Failed to parse incoming socket message; connection may have closed abruptly during reception. 
+19:14:18 [OVERHEAD] agent:communication_conv_recv: 0.0
+19:14:18 [OVERHEAD] agent:llm_backend_recv: 0.0
+19:14:18 [NETWORK] Attempting to close connection.
+19:14:18 [NETWORK] Connection succesfully closed.
+19:14:18 [NETWORK] Incoming connection from ('127.0.0.1', 23456).
+19:14:18 [CRYPTO] Verifying initiator@example.com:agent's stamp from the Provider.
+19:14:18 [CRYPTO] Verifying initiator@example.com:agent's user certificate.
+19:14:18 [CRYPTO] Verifying initiator@example.com:agent's signature.
+19:14:18 [OVERHEAD] agent:communication_proto_recv: 0.015625
+19:14:18 [ACCESS] Valid token found. Will accept conversation.
+19:14:18 [NETWORK] Incoming connection from ('127.0.0.1', 23456).
+19:14:18 [CRYPTO] Verifying initiator@example.com:agent's stamp from the Provider.
+19:14:18 [CRYPTO] Verifying initiator@example.com:agent's user certificate.
+19:14:18 [CRYPTO] Verifying initiator@example.com:agent's signature.
+19:14:18 [OVERHEAD] agent:communication_proto_recv: 0.015625
+19:14:18 [ACCESS] Valid token found. Will accept conversation.
+19:14:18 [NETWORK] Incoming connection from ('127.0.0.1', 23456).
+19:14:18 [CRYPTO] Verifying initiator@example.com:agent's stamp from the Provider.
+19:14:18 [CRYPTO] Verifying initiator@example.com:agent's user certificate.
+19:14:18 [CRYPTO] Verifying initiator@example.com:agent's signature.
+19:14:18 [OVERHEAD] agent:communication_proto_recv: 0.015625
+19:14:18 [ACCESS] Valid token found. Will accept conversation.
+19:14:18 [NETWORK] Incoming connection from ('127.0.0.1', 23456).
+19:14:18 [CRYPTO] Verifying initiator@example.com:agent's stamp from the Provider.
+19:14:18 [CRYPTO] Verifying initiator@example.com:agent's user certificate.
+19:14:18 [CRYPTO] Verifying initiator@example.com:agent's signature.
+19:14:18 [OVERHEAD] agent:communication_proto_recv: 0.015625
+19:14:18 [ACCESS] Valid token found. Will accept conversation.
+19:14:18 [NETWORK] Incoming connection from ('127.0.0.1', 23456).
+19:14:18 [CRYPTO] Verifying initiator@example.com:agent's stamp from the Provider.
+19:14:18 [CRYPTO] Verifying initiator@example.com:agent's user certificate.
+19:14:18 [CRYPTO] Verifying initiator@example.com:agent's signature.
+19:14:18 [OVERHEAD] agent:communication_proto_recv: 0.015625
+19:14:18 [ACCESS] Valid token found. Will accept conversation.
+19:14:18 [NETWORK] Incoming connection from ('127.0.0.1', 23456).
+19:14:18 [CRYPTO] Verifying initiator@example.com:agent's stamp from the Provider.
+19:14:18 [CRYPTO] Verifying initiator@example.com:agent's user certificate.
+19:14:18 [CRYPTO] Verifying initiator@example.com:agent's signature.
+19:14:18 [OVERHEAD] agent:communication_proto_recv: 0.015625
+19:14:18 [ACCESS] Valid token found. Will accept conversation.
+19:14:18 [NETWORK] Incoming connection from ('127.0.0.1', 23456).
+19:14:18 [CRYPTO] Verifying initiator@example.com:agent's stamp from the Provider.
+19:14:18 [CRYPTO] Verifying initiator@example.com:agent's user certificate.
+19:14:18 [CRYPTO] Verifying initiator@example.com:agent's signature.
+19:14:18 [OVERHEAD] agent:communication_proto_recv: 0.015625
+19:14:18 [ACCESS] Valid token found. Will accept conversation.
+19:14:18 [NETWORK] Incoming connection from ('127.0.0.1', 23456).
+19:14:18 [CRYPTO] Verifying initiator@example.com:agent's stamp from the Provider.
+19:14:18 [CRYPTO] Verifying initiator@example.com:agent's user certificate.
+19:14:18 [CRYPTO] Verifying initiator@example.com:agent's signature.
+19:14:18 [OVERHEAD] agent:communication_proto_recv: 0.015625
+19:14:18 [ACCESS] Valid token found. Will accept conversation.
+19:14:18 [AGENT] Received: 'request-0'
+19:14:18 [AGENT] Sent: 'continue'
+19:14:18 [ERROR] Error receiving data: Expecting value: line 1 column 1 (char 0) 
+19:14:18 [WARNING] Failed to parse incoming socket message; connection may have closed abruptly during reception. 
+19:14:18 [OVERHEAD] agent:communication_conv_recv: 0.0
+19:14:18 [OVERHEAD] agent:llm_backend_recv: 0.0
+19:14:18 [NETWORK] Attempting to close connection.
+19:14:18 [NETWORK] Connection succesfully closed.
+19:14:18 [ERROR] Token is invalid. Ending conversation... 
+19:14:18 [OVERHEAD] agent:communication_conv_recv: 0.0
+19:14:18 [OVERHEAD] agent:llm_backend_recv: 0.0
+19:14:18 [NETWORK] Attempting to close connection.
+19:14:18 [NETWORK] Connection succesfully closed.
+19:14:18 [ERROR] Token is invalid. Ending conversation... 
+19:14:18 [OVERHEAD] agent:communication_conv_recv: 0.0
+19:14:18 [OVERHEAD] agent:llm_backend_recv: 0.0
+19:14:18 [NETWORK] Attempting to close connection.
+19:14:18 [NETWORK] Connection succesfully closed.
+19:14:18 [ERROR] Token is invalid. Ending conversation... 
+19:14:18 [OVERHEAD] agent:communication_conv_recv: 0.0
+19:14:18 [OVERHEAD] agent:llm_backend_recv: 0.0
+19:14:18 [NETWORK] Attempting to close connection.
+19:14:18 [NETWORK] Connection succesfully closed.
+19:14:18 [ERROR] Token is invalid. Ending conversation... 
+19:14:18 [OVERHEAD] agent:communication_conv_recv: 0.0
+19:14:18 [OVERHEAD] agent:llm_backend_recv: 0.0
+19:14:18 [NETWORK] Attempting to close connection.
+19:14:18 [NETWORK] Connection succesfully closed.
+19:14:18 [ERROR] Token is invalid. Ending conversation... 
+19:14:18 [OVERHEAD] agent:communication_conv_recv: 0.0
+19:14:18 [OVERHEAD] agent:llm_backend_recv: 0.0
+19:14:18 [NETWORK] Attempting to close connection.
+19:14:18 [NETWORK] Connection succesfully closed.
+19:14:18 [ERROR] Token is invalid. Ending conversation... 
+19:14:18 [OVERHEAD] agent:communication_conv_recv: 0.0
+19:14:18 [OVERHEAD] agent:llm_backend_recv: 0.0
+19:14:18 [NETWORK] Attempting to close connection.
+19:14:18 [NETWORK] Connection succesfully closed.
+19:14:18 [ERROR] Token is invalid. Ending conversation... 
+19:14:18 [OVERHEAD] agent:communication_conv_recv: 0.0
+19:14:18 [OVERHEAD] agent:llm_backend_recv: 0.0
+19:14:18 [NETWORK] Attempting to close connection.
+19:14:18 [NETWORK] Connection succesfully closed.

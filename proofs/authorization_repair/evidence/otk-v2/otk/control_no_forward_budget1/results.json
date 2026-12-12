@@ -1,0 +1,70 @@
+{
+  "model": "otk/grants.spthy",
+  "sha256": "cd1038a0e0d16b06c96d316e4e4f6b20c94409e2ba11e9d3860518cd4c002a10",
+  "flags": [
+    "NO_FORWARD"
+  ],
+  "complete": true,
+  "results": {
+    "normal_B_completes": {
+      "kind": "exists-trace",
+      "outcome": "verified"
+    },
+    "normal_C_completes": {
+      "kind": "exists-trace",
+      "outcome": "verified"
+    },
+    "transfer_after_C_exhaustion_completes": {
+      "kind": "exists-trace",
+      "outcome": "falsified"
+    },
+    "provider_per_sender_issuance_limit": {
+      "kind": "all-traces",
+      "outcome": "verified"
+    },
+    "provider_issues_each_OTK_once": {
+      "kind": "all-traces",
+      "outcome": "verified"
+    },
+    "receiver_consumes_each_OTK_once": {
+      "kind": "all-traces",
+      "outcome": "verified"
+    },
+    "accepted_request_has_matching_token_and_decryption": {
+      "kind": "all-traces",
+      "outcome": "verified"
+    },
+    "long_term_keys_not_disclosed": {
+      "kind": "all-traces",
+      "outcome": "verified"
+    },
+    "successful_use_requires_issue_to_same_sender": {
+      "kind": "all-traces",
+      "outcome": "verified"
+    },
+    "sender_uses_at_most_one_distinct_OTK": {
+      "kind": "all-traces",
+      "outcome": "verified"
+    },
+    "accepted_application_has_positive_ACT_quota": {
+      "kind": "all-traces",
+      "outcome": "verified"
+    },
+    "accepted_application_has_backend_execution": {
+      "kind": "all-traces",
+      "outcome": "verified"
+    },
+    "backend_requires_matching_token_decryption": {
+      "kind": "all-traces",
+      "outcome": "verified"
+    },
+    "issued_ACT_requires_bound_grant": {
+      "kind": "all-traces",
+      "outcome": "verified"
+    },
+    "rejection_preserves_legitimate_use": {
+      "kind": "exists-trace",
+      "outcome": "falsified"
+    }
+  }
+}

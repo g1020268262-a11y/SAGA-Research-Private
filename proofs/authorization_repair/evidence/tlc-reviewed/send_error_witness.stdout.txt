@@ -1,0 +1,81 @@
+TLC2 Version 2.19 of 08 August 2024 (rev: 5a47802)
+Running breadth-first search Model-Checking with fp 0 and seed 2317529326351889671 with 1 worker on 24 cores with 455MB heap and 64MB offheap memory [pid: 33460] (Windows 11 10.0 amd64, Eclipse Adoptium 21.0.12.1 x86_64, MSBDiskFPSet, DiskStateQueue).
+Parsing file SagaQuotaRepair.tla
+Parsing file Integers.tla
+Parsing file FiniteSets.tla
+Parsing file Naturals.tla
+Parsing file Sequences.tla
+Semantic processing of module Naturals
+Semantic processing of module Integers
+Semantic processing of module Sequences
+Semantic processing of module FiniteSets
+Semantic processing of module SagaQuotaRepair
+Starting... (2026-12-12 19:02:28)
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-12 19:02:28.
+Error: Invariant NoSendError is violated.
+Error: The behavior up to this point is:
+State 1: <Initial predicate>
+/\ receiverRemaining = 2
+/\ counts = ( c1 :>
+      [ writes |-> 0,
+        senderDebits |-> 0,
+        admits |-> 0,
+        calls |-> 0,
+        replies |-> 0 ] )
+/\ bpc = (c1 :> "Entry")
+/\ link = (c1 :> [open |-> TRUE, request |-> FALSE, response |-> FALSE, fault |-> "None"])
+/\ faultCount = 0
+/\ senderRemaining = 2
+/\ apc = (c1 :> "Entry")
+
+State 2: <AEnter line 72, col 5 to line 76, col 81 of module SagaQuotaRepair>
+/\ receiverRemaining = 2
+/\ counts = ( c1 :>
+      [ writes |-> 0,
+        senderDebits |-> 0,
+        admits |-> 0,
+        calls |-> 0,
+        replies |-> 0 ] )
+/\ bpc = (c1 :> "Ready")
+/\ link = (c1 :> [open |-> TRUE, request |-> FALSE, response |-> FALSE, fault |-> "None"])
+/\ faultCount = 0
+/\ senderRemaining = 2
+/\ apc = (c1 :> "Read")
+
+State 3: <BCheck line 88, col 5 to line 91, col 86 of module SagaQuotaRepair>
+/\ receiverRemaining = 2
+/\ counts = ( c1 :>
+      [ writes |-> 0,
+        senderDebits |-> 0,
+        admits |-> 0,
+        calls |-> 0,
+        replies |-> 0 ] )
+/\ bpc = (c1 :> "Checked")
+/\ link = (c1 :> [open |-> TRUE, request |-> FALSE, response |-> FALSE, fault |-> "None"])
+/\ faultCount = 0
+/\ senderRemaining = 2
+/\ apc = (c1 :> "Read")
+
+State 4: <SendErrorBeforeFrame line 225, col 5 to line 231, col 68 of module SagaQuotaRepair>
+/\ receiverRemaining = 2
+/\ counts = ( c1 :>
+      [ writes |-> 0,
+        senderDebits |-> 0,
+        admits |-> 0,
+        calls |-> 0,
+        replies |-> 0 ] )
+/\ bpc = (c1 :> "Failed")
+/\ link = ( c1 :>
+      [ open |-> FALSE,
+        request |-> FALSE,
+        response |-> FALSE,
+        fault |-> "SendError" ] )
+/\ faultCount = 1
+/\ senderRemaining = 2
+/\ apc = (c1 :> "Read")
+
+5 states generated, 5 distinct states found, 1 states left on queue.
+The depth of the complete state graph search is 4.
+The average outdegree of the complete state graph is 1 (minimum is 1, the maximum 1 and the 95th percentile is 1).
+Finished in 01s at (2026-12-12 19:02:28)

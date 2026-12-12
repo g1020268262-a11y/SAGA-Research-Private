@@ -1,0 +1,10 @@
+maude tool: 'maude'
+ checking version: 3.5.1. OK.
+ checking installation: OK.
+[Theory Saga_OTK_Grant] Theory loaded
+[Theory Saga_OTK_Grant] Theory translated
+[Theory Saga_OTK_Grant] Derivation checks started
+[Theory Saga_OTK_Grant] Derivation checks ended
+[Theory Saga_OTK_Grant] Theory closed
+[Saturating Sources] Step 1 (Max 5)
+[Saturating Sources] Done

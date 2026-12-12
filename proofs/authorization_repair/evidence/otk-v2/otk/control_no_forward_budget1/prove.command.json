@@ -1,0 +1,19 @@
+{
+  "argv": [
+    "tamarin-prover",
+    "-DNO_FORWARD",
+    "--quit-on-warning",
+    "--derivcheck-timeout=120",
+    "--prove",
+    "--output=evidence/otk-v2/otk/control_no_forward_budget1/proof.spthy",
+    "--output-json=evidence/otk-v2/otk/control_no_forward_budget1/traces.json",
+    "--output-dot=evidence/otk-v2/otk/control_no_forward_budget1/traces.dot",
+    "otk/grants.spthy",
+    "+RTS",
+    "-N2",
+    "-RTS"
+  ],
+  "exit_code": 0,
+  "timeout": false,
+  "elapsed_s": 81.054
+}

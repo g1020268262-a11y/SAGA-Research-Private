@@ -1,0 +1,3554 @@
+theory Saga_OTK_Grant
+
+begin
+
+// Function signature and definition of the equational theory E
+
+builtins: diffie-hellman
+functions: fst/1, h/1, pair/2, pk/1, sdec/2, senc/2, sign/2, snd/1,
+           true/0, verify/3
+equations:
+    fst(<x.1, x.2>) = x.1,
+    sdec(senc(x.1, x.2), x.2) = x.1,
+    snd(<x.1, x.2>) = x.2,
+    verify(sign(x.1, x.2), x.1, pk(x.2)) = true
+
+restriction Equality:
+  "∀ x y #i. (Eq( x, y ) @ #i) ⇒ (x = y)"
+  // safety formula
+
+  /*
+  expanded formula:
+  "∀ x y #i. (Eq( x, y ) @ #i) ⇒ (x = y)"
+  */
+
+restriction UniqueSetup:
+  "∀ #i #j. ((Setup( ) @ #i) ∧ (Setup( ) @ #j)) ⇒ (#i = #j)"
+  // safety formula
+
+  /*
+  expanded formula:
+  "∀ #i #j. ((Setup( ) @ #i) ∧ (Setup( ) @ #j)) ⇒ (#i = #j)"
+  */
+
+rule (modulo E) Setup:
+   [ Fr( ~issuer ), Fr( ~bsk ), Fr( ~csk ), Fr( ~otk1 ), Fr( ~otk2 ) ]
+  --[ Setup( ), LongTermKey( 'B', ~bsk ), LongTermKey( 'C', ~csk ) ]->
+   [
+   !SigningKey( ~issuer ), !Trust( pk(~issuer) ), Out( pk(~issuer) ),
+   !Client( 'B', ~bsk ), !Client( 'C', ~csk ), !Registered( 'B', 'g'^~bsk ),
+   !Registered( 'C', 'g'^~csk ), !ProviderAllows( 'A', 'B' ),
+   !LocalAllows( 'A', 'B' ), !PositiveProviderBudget( 'A', 'B' ),
+   CPolicyInitialization( 'A', 'C' ), CQuotaInitialization( 'A', 'C' ),
+   ACTQuotaInitialization( ), !PositiveACTQuota( 'q50' ),
+   !ACTDebit( 'q50', 'q49' ), ProviderCredit( 'A', 'B' ),
+   ProviderUnusedOTK( 'A', 'g'^~otk1 ), ProviderUnusedOTK( 'A', 'g'^~otk2 ),
+   ReceiverUnusedOTK( 'A', 'g'^~otk1, ~otk1 ),
+   ReceiverUnusedOTK( 'A', 'g'^~otk2, ~otk2 ),
+   Out( <'registered_public_keys', 'g'^~bsk, 'g'^~csk> )
+   ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Initialize_C_Quota:
+   [ CQuotaInitialization( receiver, sender ) ]
+  -->
+   [
+   !NoProviderCredit( receiver, sender ),
+   !InitialZeroBudget( receiver, sender )
+   ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Initialize_ACT_Quota:
+   [ ACTQuotaInitialization( ) ] --> [ !ConfiguredACTQuota( 'q0' ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Initialize_C_Policy:
+   [ CPolicyInitialization( receiver, sender ) ]
+  -->
+   [
+   !ProviderAllows( receiver, sender ),
+   !ExplicitlyDenied( receiver, sender )
+   ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Sender_Requests_Access:
+   [ !Client( sender, sk ), Fr( ~request ) ]
+  --[ AccessRequested( 'A', sender, ~request ) ]->
+   [ TLSAccessRequest( sender, 'Provider', 'A', ~request ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Provider_Issues_OTK:
+   [
+   Fr( ~gid ), !SigningKey( issuer ),
+   TLSAccessRequest( sender, 'Provider', receiver, request ),
+   !Registered( sender, pac ), !ProviderAllows( receiver, sender ),
+   !PositiveProviderBudget( receiver, sender ),
+   ProviderCredit( receiver, sender ), ProviderUnusedOTK( receiver, otk )
+   ]
+  --[
+  ProviderIssue( receiver, sender, otk ),
+  GrantSigned( receiver, sender, pac, otk,
+               <<'SAGA_OTK_grant_v1', ~gid, sender, pac, receiver, 'pacA', h(otk)>, 
+                sign(<'SAGA_OTK_grant_v1', ~gid, sender, pac, receiver, 'pacA', h(otk)>,
+                     issuer)
+               >
+  ),
+  ProviderQuotaExhausted( receiver, sender ),
+  ProviderHTTPStatus( receiver, sender, '200', 'issued' )
+  ]->
+   [
+   !NoProviderCredit( receiver, sender ),
+   !DepletedPositiveBudget( receiver, sender ),
+   Out( <otk, 
+         <'SAGA_OTK_grant_v1', ~gid, sender, pac, receiver, 'pacA', h(otk)>, 
+         sign(<'SAGA_OTK_grant_v1', ~gid, sender, pac, receiver, 'pacA', h(otk)>,
+              issuer)
+        >
+   ),
+   TLSOTKResponse( 'Provider', sender, receiver, request, otk,
+                   <<'SAGA_OTK_grant_v1', ~gid, sender, pac, receiver, 'pacA', h(otk)>, 
+                    sign(<'SAGA_OTK_grant_v1', ~gid, sender, pac, receiver, 'pacA', h(otk)>,
+                         issuer)
+                   >
+   )
+   ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Provider_Rejects_Initial_Zero_Request:
+   [
+   TLSAccessRequest( sender, 'Provider', receiver, request ),
+   !ProviderAllows( receiver, sender ),
+   !NoProviderCredit( receiver, sender ),
+   !InitialZeroBudget( receiver, sender )
+   ]
+  --[
+  ProviderRejectExhausted( receiver, sender ),
+  ProviderHTTPStatus( receiver, sender, '403', 'initial_zero_budget' )
+  ]->
+   [ ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Provider_Rejects_Exhausted_Request:
+   [
+   TLSAccessRequest( sender, 'Provider', receiver, request ),
+   !ProviderAllows( receiver, sender ),
+   !NoProviderCredit( receiver, sender ),
+   !DepletedPositiveBudget( receiver, sender )
+   ]
+  --[
+  ProviderRejectExhausted( receiver, sender ),
+  ProviderHTTPStatus( receiver, sender, '404', 'depleted_positive_budget' )
+  ]->
+   [ ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Sender_Receives_OTK:
+   [
+   TLSOTKResponse( 'Provider', sender, receiver, request, otk, grant ),
+   !Client( sender, sk )
+   ]
+  --[ OTKReceived( receiver, sender, otk ) ]->
+   [
+   !HeldOTK( sender, receiver, otk, grant ),
+   ForwardPermit( sender, receiver, otk )
+   ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) B_Forwards_OTK_To_C:
+   [
+   !HeldOTK( 'B', receiver, otk, grant ),
+   ForwardPermit( 'B', receiver, otk )
+   ]
+  --[ ForwardOTK( receiver, 'B', 'C', otk ) ]->
+   [ ForwardDelivery( 'B', 'C', receiver, otk, grant ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) C_Receives_Forwarded_OTK:
+   [ ForwardDelivery( 'B', 'C', receiver, otk, grant ), !Client( 'C', sk ) ]
+  --[ ForwardReceived( receiver, 'B', 'C', otk ) ]->
+   [ !HeldOTK( 'C', receiver, otk, grant ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Sender_Requests_Token:
+   [
+   !Client( sender, sk ), !HeldOTK( sender, receiver, otk, grant ),
+   Fr( ~sid )
+   ]
+  --[ TokenRequested( receiver, sender, otk, ~sid ) ]->
+   [
+   TLSTokenRequest( sender, receiver, ~sid, otk, 'g'^sk, grant ),
+   WaitingForToken( receiver, sender, ~sid, otk, sk )
+   ]
+
+  /*
+  rule (modulo AC) Sender_Requests_Token:
+     [
+     !Client( sender, sk ), !HeldOTK( sender, receiver, otk, grant ),
+     Fr( ~sid )
+     ]
+    --[ TokenRequested( receiver, sender, otk, ~sid ) ]->
+     [
+     TLSTokenRequest( sender, receiver, ~sid, otk, z, grant ),
+     WaitingForToken( receiver, sender, ~sid, otk, sk )
+     ]
+    variants (modulo AC)
+    1. sk    = sk.8
+       z     = 'g'^sk.8
+    
+    2. sk    = one
+       z     = 'g'
+  */
+
+rule (modulo E) Receiver_Rejects_Local_Policy:
+   [
+   TLSTokenRequest( sender, receiver, sid, otk, pac, grant ),
+   !Registered( sender, pac ), !ExplicitlyDenied( receiver, sender )
+   ]
+  --[ ReceiverRejectPolicy( receiver, sender, otk, pac ) ]->
+   [ ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Receiver_Rejects_Other_Grantee:
+   [
+   TLSTokenRequest( 'C', receiver, sid, otk, pac,
+                    <<'SAGA_OTK_grant_v1', gid, 'B', other, receiver, 'pacA', h(otk)>, sig>
+   ),
+   !Registered( 'C', pac ), !LocalAllows( receiver, 'C' )
+   ]
+  --[ WrongGranteeRejected( receiver, 'C', otk ) ]->
+   [ ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Receiver_Issues_Token:
+   [
+   TLSTokenRequest( sender, receiver, sid, otk, pac,
+                    <<'SAGA_OTK_grant_v1', gid, sender, pac, receiver, 'pacA', h(otk)>, sig>
+   ),
+   !Registered( sender, pac ), !LocalAllows( receiver, sender ),
+   !Trust( vk ), !ConfiguredACTQuota( quota ),
+   ReceiverUnusedOTK( receiver, otk, otk_secret ), Fr( ~token )
+   ]
+  --[
+  Eq( verify(sig,
+             <'SAGA_OTK_grant_v1', gid, sender, pac, receiver, 'pacA', h(otk)>, vk),
+      true
+  ),
+  GrantVerified( receiver, sender, pac, otk,
+                 <<'SAGA_OTK_grant_v1', gid, sender, pac, receiver, 'pacA', h(otk)>, sig>
+  ),
+  ReceiverTokenIssued( receiver, sender, otk, ~token, pac ),
+  ACTInitialQuota( receiver, sender, otk, ~token, pac, quota )
+  ]->
+   [
+   TLSTokenResponse( receiver, sender, sid,
+                     senc(<'ACT', ~token, pac, quota>,
+                          h(<'access-control-shdk-exchange', pac^otk_secret>))
+   ),
+   ActiveToken( receiver, sender, otk, ~token, pac,
+                senc(<'ACT', ~token, pac, quota>,
+                     h(<'access-control-shdk-exchange', pac^otk_secret>)),
+                quota
+   )
+   ]
+
+  /*
+  rule (modulo AC) Receiver_Issues_Token:
+     [
+     TLSTokenRequest( sender, receiver, sid, otk, pac,
+                      <<'SAGA_OTK_grant_v1', gid, sender, pac, receiver, 'pacA', h(otk)>, sig>
+     ),
+     !Registered( sender, pac ), !LocalAllows( receiver, sender ),
+     !Trust( vk ), !ConfiguredACTQuota( quota ),
+     ReceiverUnusedOTK( receiver, otk, otk_secret ), Fr( ~token )
+     ]
+    --[
+    Eq( z.1, true ),
+    GrantVerified( receiver, sender, pac, otk,
+                   <<'SAGA_OTK_grant_v1', gid, sender, pac, receiver, 'pacA', h(otk)>, sig>
+    ),
+    ReceiverTokenIssued( receiver, sender, otk, ~token, pac ),
+    ACTInitialQuota( receiver, sender, otk, ~token, pac, quota )
+    ]->
+     [
+     TLSTokenResponse( receiver, sender, sid,
+                       senc(<'ACT', ~token, pac, quota>, h(<'access-control-shdk-exchange', z>))
+     ),
+     ActiveToken( receiver, sender, otk, ~token, pac,
+                  senc(<'ACT', ~token, pac, quota>,
+                       h(<'access-control-shdk-exchange', z>)),
+                  quota
+     )
+     ]
+    variants (modulo AC)
+     1. gid   = gid.28
+        otk   = otk.29
+        otk_secret
+              = otk_secret.30
+        pac   = pac.31
+        receiver
+              = receiver.33
+        sender
+              = sender.34
+        sig   = sig.36
+        vk    = vk.37
+        z     = pac.31^otk_secret.30
+        z.1   = verify(sig.36,
+                       <'SAGA_OTK_grant_v1', gid.28, sender.34, pac.31, receiver.33, 'pacA', 
+                        h(otk.29)>,
+                       vk.37)
+    
+     2. gid   = gid.28
+        otk   = otk.29
+        otk_secret
+              = one
+        pac   = pac.31
+        receiver
+              = receiver.33
+        sender
+              = sender.34
+        sig   = sig.36
+        vk    = vk.37
+        z     = pac.31
+        z.1   = verify(sig.36,
+                       <'SAGA_OTK_grant_v1', gid.28, sender.34, pac.31, receiver.33, 'pacA', 
+                        h(otk.29)>,
+                       vk.37)
+    
+     3. gid   = gid.28
+        otk   = otk.29
+        pac   = DH_neutral
+        receiver
+              = receiver.33
+        sender
+              = sender.34
+        sig   = sig.36
+        vk    = vk.37
+        z     = DH_neutral
+        z.1   = verify(sig.36,
+                       <'SAGA_OTK_grant_v1', gid.28, sender.34, DH_neutral, receiver.33, 
+                        'pacA', h(otk.29)>,
+                       vk.37)
+    
+     4. gid   = gid.33
+        otk   = otk.34
+        otk_secret
+              = otk_secret.35
+        pac   = z.47^inv(otk_secret.35)
+        receiver
+              = receiver.38
+        sender
+              = sender.39
+        sig   = sig.41
+        vk    = vk.42
+        z     = z.47
+        z.1   = verify(sig.41,
+                       <'SAGA_OTK_grant_v1', gid.33, sender.39, z.47^inv(otk_secret.35), 
+                        receiver.38, 'pacA', h(otk.34)>,
+                       vk.42)
+    
+     5. gid   = gid.67
+        otk   = otk.68
+        otk_secret
+              = inv(x.131)
+        pac   = z.81^x.131
+        receiver
+              = receiver.72
+        sender
+              = sender.73
+        sig   = sig.75
+        vk    = vk.76
+        z     = z.81
+        z.1   = verify(sig.75,
+                       <'SAGA_OTK_grant_v1', gid.67, sender.73, z.81^x.131, receiver.72, 
+                        'pacA', h(otk.68)>,
+                       vk.76)
+    
+     6. gid   = gid.68
+        otk   = otk.69
+        otk_secret
+              = otk_secret.70
+        pac   = x.132^x.133
+        receiver
+              = receiver.73
+        sender
+              = sender.74
+        sig   = sig.76
+        vk    = vk.77
+        z     = x.132^(otk_secret.70*x.133)
+        z.1   = verify(sig.76,
+                       <'SAGA_OTK_grant_v1', gid.68, sender.74, x.132^x.133, receiver.73, 
+                        'pacA', h(otk.69)>,
+                       vk.77)
+    
+     7. gid   = gid.68
+        otk   = otk.69
+        otk_secret
+              = (x.132*inv(x.133))
+        pac   = z.82^(x.133*inv(x.132))
+        receiver
+              = receiver.73
+        sender
+              = sender.74
+        sig   = sig.76
+        vk    = vk.77
+        z     = z.82
+        z.1   = verify(sig.76,
+                       <'SAGA_OTK_grant_v1', gid.68, sender.74, z.82^(x.133*inv(x.132)), 
+                        receiver.73, 'pacA', h(otk.69)>,
+                       vk.77)
+    
+     8. gid   = gid.69
+        otk   = otk.70
+        otk_secret
+              = otk_secret.71
+        pac   = x.134^inv((otk_secret.71*x.135))
+        receiver
+              = receiver.74
+        sender
+              = sender.75
+        sig   = sig.77
+        vk    = vk.78
+        z     = x.134^inv(x.135)
+        z.1   = verify(sig.77,
+                       <'SAGA_OTK_grant_v1', gid.69, sender.75, 
+                        x.134^inv((otk_secret.71*x.135)), receiver.74, 'pacA', h(otk.70)>,
+                       vk.78)
+    
+     9. gid   = gid.69
+        otk   = otk.70
+        otk_secret
+              = otk_secret.71
+        pac   = x.134^(x.135*inv(otk_secret.71))
+        receiver
+              = receiver.74
+        sender
+              = sender.75
+        sig   = sig.77
+        vk    = vk.78
+        z     = x.134^x.135
+        z.1   = verify(sig.77,
+                       <'SAGA_OTK_grant_v1', gid.69, sender.75, 
+                        x.134^(x.135*inv(otk_secret.71)), receiver.74, 'pacA', h(otk.70)>,
+                       vk.78)
+    
+    10. gid   = gid.69
+        otk   = otk.70
+        otk_secret
+              = inv(x.133)
+        pac   = x.134^inv(x.135)
+        receiver
+              = receiver.74
+        sender
+              = sender.75
+        sig   = sig.77
+        vk    = vk.78
+        z     = x.134^inv((x.133*x.135))
+        z.1   = verify(sig.77,
+                       <'SAGA_OTK_grant_v1', gid.69, sender.75, x.134^inv(x.135), receiver.74, 
+                        'pacA', h(otk.70)>,
+                       vk.78)
+    
+    11. gid   = gid.69
+        otk   = otk.70
+        otk_secret
+              = inv(x.133)
+        pac   = x.134^(x.133*x.135)
+        receiver
+              = receiver.74
+        sender
+              = sender.75
+        sig   = sig.77
+        vk    = vk.78
+        z     = x.134^x.135
+        z.1   = verify(sig.77,
+                       <'SAGA_OTK_grant_v1', gid.69, sender.75, x.134^(x.133*x.135), 
+                        receiver.74, 'pacA', h(otk.70)>,
+                       vk.78)
+    
+    12. gid   = gid.69
+        otk   = otk.70
+        otk_secret
+              = inv((x.133*x.134))
+        pac   = x.135^x.134
+        receiver
+              = receiver.74
+        sender
+              = sender.75
+        sig   = sig.77
+        vk    = vk.78
+        z     = x.135^inv(x.133)
+        z.1   = verify(sig.77,
+                       <'SAGA_OTK_grant_v1', gid.69, sender.75, x.135^x.134, receiver.74, 
+                        'pacA', h(otk.70)>,
+                       vk.78)
+    
+    13. gid   = gid.69
+        otk   = otk.70
+        otk_secret
+              = (x.133*x.134)
+        pac   = x.135^inv(x.133)
+        receiver
+              = receiver.74
+        sender
+              = sender.75
+        sig   = sig.77
+        vk    = vk.78
+        z     = x.135^x.134
+        z.1   = verify(sig.77,
+                       <'SAGA_OTK_grant_v1', gid.69, sender.75, x.135^inv(x.133), receiver.74, 
+                        'pacA', h(otk.70)>,
+                       vk.78)
+    
+    14. gid   = gid.69
+        otk   = otk.70
+        otk_secret
+              = (x.133*inv(x.134))
+        pac   = x.135^x.134
+        receiver
+              = receiver.74
+        sender
+              = sender.75
+        sig   = sig.77
+        vk    = vk.78
+        z     = x.135^x.133
+        z.1   = verify(sig.77,
+                       <'SAGA_OTK_grant_v1', gid.69, sender.75, x.135^x.134, receiver.74, 
+                        'pacA', h(otk.70)>,
+                       vk.78)
+    
+    15. gid   = gid.70
+        otk   = otk.71
+        otk_secret
+              = otk_secret.72
+        pac   = x.135^(x.136*inv((otk_secret.72*x.137)))
+        receiver
+              = receiver.75
+        sender
+              = sender.76
+        sig   = sig.78
+        vk    = vk.79
+        z     = x.135^(x.136*inv(x.137))
+        z.1   = verify(sig.78,
+                       <'SAGA_OTK_grant_v1', gid.70, sender.76, 
+                        x.135^(x.136*inv((otk_secret.72*x.137))), receiver.75, 'pacA', h(otk.71)
+                       >,
+                       vk.79)
+    
+    16. gid   = gid.70
+        otk   = otk.71
+        otk_secret
+              = inv(x.134)
+        pac   = x.135^(x.136*inv(x.137))
+        receiver
+              = receiver.75
+        sender
+              = sender.76
+        sig   = sig.78
+        vk    = vk.79
+        z     = x.135^(x.136*inv((x.134*x.137)))
+        z.1   = verify(sig.78,
+                       <'SAGA_OTK_grant_v1', gid.70, sender.76, x.135^(x.136*inv(x.137)), 
+                        receiver.75, 'pacA', h(otk.71)>,
+                       vk.79)
+    
+    17. gid   = gid.70
+        otk   = otk.71
+        otk_secret
+              = inv((x.134*x.135))
+        pac   = x.136^(x.134*x.137)
+        receiver
+              = receiver.75
+        sender
+              = sender.76
+        sig   = sig.78
+        vk    = vk.79
+        z     = x.136^(x.137*inv(x.135))
+        z.1   = verify(sig.78,
+                       <'SAGA_OTK_grant_v1', gid.70, sender.76, x.136^(x.134*x.137), 
+                        receiver.75, 'pacA', h(otk.71)>,
+                       vk.79)
+    
+    18. gid   = gid.70
+        otk   = otk.71
+        otk_secret
+              = inv((x.134*x.135))
+        pac   = x.136^(x.134*inv(x.137))
+        receiver
+              = receiver.75
+        sender
+              = sender.76
+        sig   = sig.78
+        vk    = vk.79
+        z     = x.136^inv((x.135*x.137))
+        z.1   = verify(sig.78,
+                       <'SAGA_OTK_grant_v1', gid.70, sender.76, x.136^(x.134*inv(x.137)), 
+                        receiver.75, 'pacA', h(otk.71)>,
+                       vk.79)
+    
+    19. gid   = gid.70
+        otk   = otk.71
+        otk_secret
+              = (x.134*x.135)
+        pac   = x.136^inv((x.134*x.137))
+        receiver
+              = receiver.75
+        sender
+              = sender.76
+        sig   = sig.78
+        vk    = vk.79
+        z     = x.136^(x.135*inv(x.137))
+        z.1   = verify(sig.78,
+                       <'SAGA_OTK_grant_v1', gid.70, sender.76, x.136^inv((x.134*x.137)), 
+                        receiver.75, 'pacA', h(otk.71)>,
+                       vk.79)
+    
+    20. gid   = gid.70
+        otk   = otk.71
+        otk_secret
+              = (x.134*x.135)
+        pac   = x.136^(x.137*inv(x.134))
+        receiver
+              = receiver.75
+        sender
+              = sender.76
+        sig   = sig.78
+        vk    = vk.79
+        z     = x.136^(x.135*x.137)
+        z.1   = verify(sig.78,
+                       <'SAGA_OTK_grant_v1', gid.70, sender.76, x.136^(x.137*inv(x.134)), 
+                        receiver.75, 'pacA', h(otk.71)>,
+                       vk.79)
+    
+    21. gid   = gid.70
+        otk   = otk.71
+        otk_secret
+              = (x.134*x.135*inv(x.136))
+        pac   = x.137^(x.136*inv(x.134))
+        receiver
+              = receiver.75
+        sender
+              = sender.76
+        sig   = sig.78
+        vk    = vk.79
+        z     = x.137^x.135
+        z.1   = verify(sig.78,
+                       <'SAGA_OTK_grant_v1', gid.70, sender.76, x.137^(x.136*inv(x.134)), 
+                        receiver.75, 'pacA', h(otk.71)>,
+                       vk.79)
+    
+    22. gid   = gid.70
+        otk   = otk.71
+        otk_secret
+              = (x.134*inv(x.135))
+        pac   = x.136^inv(x.137)
+        receiver
+              = receiver.75
+        sender
+              = sender.76
+        sig   = sig.78
+        vk    = vk.79
+        z     = x.136^(x.134*inv((x.135*x.137)))
+        z.1   = verify(sig.78,
+                       <'SAGA_OTK_grant_v1', gid.70, sender.76, x.136^inv(x.137), receiver.75, 
+                        'pacA', h(otk.71)>,
+                       vk.79)
+    
+    23. gid   = gid.70
+        otk   = otk.71
+        otk_secret
+              = (x.134*inv(x.135))
+        pac   = x.136^inv((x.134*x.137))
+        receiver
+              = receiver.75
+        sender
+              = sender.76
+        sig   = sig.78
+        vk    = vk.79
+        z     = x.136^inv((x.135*x.137))
+        z.1   = verify(sig.78,
+                       <'SAGA_OTK_grant_v1', gid.70, sender.76, x.136^inv((x.134*x.137)), 
+                        receiver.75, 'pacA', h(otk.71)>,
+                       vk.79)
+    
+    24. gid   = gid.70
+        otk   = otk.71
+        otk_secret
+              = (x.134*inv(x.135))
+        pac   = x.136^(x.135*x.137)
+        receiver
+              = receiver.75
+        sender
+              = sender.76
+        sig   = sig.78
+        vk    = vk.79
+        z     = x.136^(x.134*x.137)
+        z.1   = verify(sig.78,
+                       <'SAGA_OTK_grant_v1', gid.70, sender.76, x.136^(x.135*x.137), 
+                        receiver.75, 'pacA', h(otk.71)>,
+                       vk.79)
+    
+    25. gid   = gid.70
+        otk   = otk.71
+        otk_secret
+              = (x.134*inv(x.135))
+        pac   = x.136^(x.135*x.137*inv(x.134))
+        receiver
+              = receiver.75
+        sender
+              = sender.76
+        sig   = sig.78
+        vk    = vk.79
+        z     = x.136^x.137
+        z.1   = verify(sig.78,
+                       <'SAGA_OTK_grant_v1', gid.70, sender.76, x.136^(x.135*x.137*inv(x.134)), 
+                        receiver.75, 'pacA', h(otk.71)>,
+                       vk.79)
+    
+    26. gid   = gid.70
+        otk   = otk.71
+        otk_secret
+              = (x.134*inv(x.135))
+        pac   = x.136^(x.135*inv((x.134*x.137)))
+        receiver
+              = receiver.75
+        sender
+              = sender.76
+        sig   = sig.78
+        vk    = vk.79
+        z     = x.136^inv(x.137)
+        z.1   = verify(sig.78,
+                       <'SAGA_OTK_grant_v1', gid.70, sender.76, 
+                        x.136^(x.135*inv((x.134*x.137))), receiver.75, 'pacA', h(otk.71)>,
+                       vk.79)
+    
+    27. gid   = gid.70
+        otk   = otk.71
+        otk_secret
+              = (x.134*inv((x.135*x.136)))
+        pac   = x.137^x.136
+        receiver
+              = receiver.75
+        sender
+              = sender.76
+        sig   = sig.78
+        vk    = vk.79
+        z     = x.137^(x.134*inv(x.135))
+        z.1   = verify(sig.78,
+                       <'SAGA_OTK_grant_v1', gid.70, sender.76, x.137^x.136, receiver.75, 
+                        'pacA', h(otk.71)>,
+                       vk.79)
+    
+    28. gid   = gid.70
+        otk   = otk.71
+        otk_secret
+              = (x.134*inv((x.135*x.136)))
+        pac   = x.137^(x.136*inv(x.134))
+        receiver
+              = receiver.75
+        sender
+              = sender.76
+        sig   = sig.78
+        vk    = vk.79
+        z     = x.137^inv(x.135)
+        z.1   = verify(sig.78,
+                       <'SAGA_OTK_grant_v1', gid.70, sender.76, x.137^(x.136*inv(x.134)), 
+                        receiver.75, 'pacA', h(otk.71)>,
+                       vk.79)
+    
+    29. gid   = gid.71
+        otk   = otk.72
+        otk_secret
+              = inv((x.135*x.136))
+        pac   = x.137^(x.135*x.138*inv(x.139))
+        receiver
+              = receiver.76
+        sender
+              = sender.77
+        sig   = sig.79
+        vk    = vk.80
+        z     = x.137^(x.138*inv((x.136*x.139)))
+        z.1   = verify(sig.79,
+                       <'SAGA_OTK_grant_v1', gid.71, sender.77, x.137^(x.135*x.138*inv(x.139)), 
+                        receiver.76, 'pacA', h(otk.72)>,
+                       vk.80)
+    
+    30. gid   = gid.71
+        otk   = otk.72
+        otk_secret
+              = (x.135*x.136)
+        pac   = x.137^(x.138*inv((x.135*x.139)))
+        receiver
+              = receiver.76
+        sender
+              = sender.77
+        sig   = sig.79
+        vk    = vk.80
+        z     = x.137^(x.136*x.138*inv(x.139))
+        z.1   = verify(sig.79,
+                       <'SAGA_OTK_grant_v1', gid.71, sender.77, 
+                        x.137^(x.138*inv((x.135*x.139))), receiver.76, 'pacA', h(otk.72)>,
+                       vk.80)
+    
+    31. gid   = gid.71
+        otk   = otk.72
+        otk_secret
+              = (x.135*x.136*inv(x.137))
+        pac   = x.138^inv((x.136*x.139))
+        receiver
+              = receiver.76
+        sender
+              = sender.77
+        sig   = sig.79
+        vk    = vk.80
+        z     = x.138^(x.135*inv((x.137*x.139)))
+        z.1   = verify(sig.79,
+                       <'SAGA_OTK_grant_v1', gid.71, sender.77, x.138^inv((x.136*x.139)), 
+                        receiver.76, 'pacA', h(otk.72)>,
+                       vk.80)
+    
+    32. gid   = gid.71
+        otk   = otk.72
+        otk_secret
+              = (x.135*x.136*inv(x.137))
+        pac   = x.138^(x.137*x.139*inv(x.135))
+        receiver
+              = receiver.76
+        sender
+              = sender.77
+        sig   = sig.79
+        vk    = vk.80
+        z     = x.138^(x.136*x.139)
+        z.1   = verify(sig.79,
+                       <'SAGA_OTK_grant_v1', gid.71, sender.77, x.138^(x.137*x.139*inv(x.135)), 
+                        receiver.76, 'pacA', h(otk.72)>,
+                       vk.80)
+    
+    33. gid   = gid.71
+        otk   = otk.72
+        otk_secret
+              = (x.135*x.136*inv(x.137))
+        pac   = x.138^(x.137*inv((x.135*x.139)))
+        receiver
+              = receiver.76
+        sender
+              = sender.77
+        sig   = sig.79
+        vk    = vk.80
+        z     = x.138^(x.136*inv(x.139))
+        z.1   = verify(sig.79,
+                       <'SAGA_OTK_grant_v1', gid.71, sender.77, 
+                        x.138^(x.137*inv((x.135*x.139))), receiver.76, 'pacA', h(otk.72)>,
+                       vk.80)
+    
+    34. gid   = gid.71
+        otk   = otk.72
+        otk_secret
+              = (x.135*x.136*inv((x.137*x.138)))
+        pac   = x.139^(x.138*inv(x.136))
+        receiver
+              = receiver.76
+        sender
+              = sender.77
+        sig   = sig.79
+        vk    = vk.80
+        z     = x.139^(x.135*inv(x.137))
+        z.1   = verify(sig.79,
+                       <'SAGA_OTK_grant_v1', gid.71, sender.77, x.139^(x.138*inv(x.136)), 
+                        receiver.76, 'pacA', h(otk.72)>,
+                       vk.80)
+    
+    35. gid   = gid.71
+        otk   = otk.72
+        otk_secret
+              = (x.135*inv(x.136))
+        pac   = x.137^(x.136*x.138*inv((x.135*x.139)))
+        receiver
+              = receiver.76
+        sender
+              = sender.77
+        sig   = sig.79
+        vk    = vk.80
+        z     = x.137^(x.138*inv(x.139))
+        z.1   = verify(sig.79,
+                       <'SAGA_OTK_grant_v1', gid.71, sender.77, 
+                        x.137^(x.136*x.138*inv((x.135*x.139))), receiver.76, 'pacA', h(otk.72)>,
+                       vk.80)
+    
+    36. gid   = gid.71
+        otk   = otk.72
+        otk_secret
+              = (x.135*inv(x.136))
+        pac   = x.137^(x.138*inv(x.139))
+        receiver
+              = receiver.76
+        sender
+              = sender.77
+        sig   = sig.79
+        vk    = vk.80
+        z     = x.137^(x.135*x.138*inv((x.136*x.139)))
+        z.1   = verify(sig.79,
+                       <'SAGA_OTK_grant_v1', gid.71, sender.77, x.137^(x.138*inv(x.139)), 
+                        receiver.76, 'pacA', h(otk.72)>,
+                       vk.80)
+    
+    37. gid   = gid.71
+        otk   = otk.72
+        otk_secret
+              = (x.135*inv(x.136))
+        pac   = x.137^(x.138*inv((x.135*x.139)))
+        receiver
+              = receiver.76
+        sender
+              = sender.77
+        sig   = sig.79
+        vk    = vk.80
+        z     = x.137^(x.138*inv((x.136*x.139)))
+        z.1   = verify(sig.79,
+                       <'SAGA_OTK_grant_v1', gid.71, sender.77, 
+                        x.137^(x.138*inv((x.135*x.139))), receiver.76, 'pacA', h(otk.72)>,
+                       vk.80)
+    
+    38. gid   = gid.71
+        otk   = otk.72
+        otk_secret
+              = (x.135*inv((x.136*x.137)))
+        pac   = x.138^(x.136*x.139)
+        receiver
+              = receiver.76
+        sender
+              = sender.77
+        sig   = sig.79
+        vk    = vk.80
+        z     = x.138^(x.135*x.139*inv(x.137))
+        z.1   = verify(sig.79,
+                       <'SAGA_OTK_grant_v1', gid.71, sender.77, x.138^(x.136*x.139), 
+                        receiver.76, 'pacA', h(otk.72)>,
+                       vk.80)
+    
+    39. gid   = gid.71
+        otk   = otk.72
+        otk_secret
+              = (x.135*inv((x.136*x.137)))
+        pac   = x.138^(x.136*x.139*inv(x.135))
+        receiver
+              = receiver.76
+        sender
+              = sender.77
+        sig   = sig.79
+        vk    = vk.80
+        z     = x.138^(x.139*inv(x.137))
+        z.1   = verify(sig.79,
+                       <'SAGA_OTK_grant_v1', gid.71, sender.77, x.138^(x.136*x.139*inv(x.135)), 
+                        receiver.76, 'pacA', h(otk.72)>,
+                       vk.80)
+    
+    40. gid   = gid.71
+        otk   = otk.72
+        otk_secret
+              = (x.135*inv((x.136*x.137)))
+        pac   = x.138^(x.136*inv(x.139))
+        receiver
+              = receiver.76
+        sender
+              = sender.77
+        sig   = sig.79
+        vk    = vk.80
+        z     = x.138^(x.135*inv((x.137*x.139)))
+        z.1   = verify(sig.79,
+                       <'SAGA_OTK_grant_v1', gid.71, sender.77, x.138^(x.136*inv(x.139)), 
+                        receiver.76, 'pacA', h(otk.72)>,
+                       vk.80)
+    
+    41. gid   = gid.71
+        otk   = otk.72
+        otk_secret
+              = (x.135*inv((x.136*x.137)))
+        pac   = x.138^(x.136*inv((x.135*x.139)))
+        receiver
+              = receiver.76
+        sender
+              = sender.77
+        sig   = sig.79
+        vk    = vk.80
+        z     = x.138^inv((x.137*x.139))
+        z.1   = verify(sig.79,
+                       <'SAGA_OTK_grant_v1', gid.71, sender.77, 
+                        x.138^(x.136*inv((x.135*x.139))), receiver.76, 'pacA', h(otk.72)>,
+                       vk.80)
+    
+    42. gid   = gid.72
+        otk   = otk.73
+        otk_secret
+              = (x.136*x.137*inv(x.138))
+        pac   = x.139^(x.138*x.140*inv((x.136*x.141)))
+        receiver
+              = receiver.77
+        sender
+              = sender.78
+        sig   = sig.80
+        vk    = vk.81
+        z     = x.139^(x.137*x.140*inv(x.141))
+        z.1   = verify(sig.80,
+                       <'SAGA_OTK_grant_v1', gid.72, sender.78, 
+                        x.139^(x.138*x.140*inv((x.136*x.141))), receiver.77, 'pacA', h(otk.73)>,
+                       vk.81)
+    
+    43. gid   = gid.72
+        otk   = otk.73
+        otk_secret
+              = (x.136*x.137*inv(x.138))
+        pac   = x.139^(x.140*inv((x.136*x.141)))
+        receiver
+              = receiver.77
+        sender
+              = sender.78
+        sig   = sig.80
+        vk    = vk.81
+        z     = x.139^(x.137*x.140*inv((x.138*x.141)))
+        z.1   = verify(sig.80,
+                       <'SAGA_OTK_grant_v1', gid.72, sender.78, 
+                        x.139^(x.140*inv((x.136*x.141))), receiver.77, 'pacA', h(otk.73)>,
+                       vk.81)
+    
+    44. gid   = gid.72
+        otk   = otk.73
+        otk_secret
+              = (x.136*x.137*inv((x.138*x.139)))
+        pac   = x.140^(x.138*x.141*inv(x.136))
+        receiver
+              = receiver.77
+        sender
+              = sender.78
+        sig   = sig.80
+        vk    = vk.81
+        z     = x.140^(x.137*x.141*inv(x.139))
+        z.1   = verify(sig.80,
+                       <'SAGA_OTK_grant_v1', gid.72, sender.78, x.140^(x.138*x.141*inv(x.136)), 
+                        receiver.77, 'pacA', h(otk.73)>,
+                       vk.81)
+    
+    45. gid   = gid.72
+        otk   = otk.73
+        otk_secret
+              = (x.136*x.137*inv((x.138*x.139)))
+        pac   = x.140^(x.138*inv((x.136*x.141)))
+        receiver
+              = receiver.77
+        sender
+              = sender.78
+        sig   = sig.80
+        vk    = vk.81
+        z     = x.140^(x.137*inv((x.139*x.141)))
+        z.1   = verify(sig.80,
+                       <'SAGA_OTK_grant_v1', gid.72, sender.78, 
+                        x.140^(x.138*inv((x.136*x.141))), receiver.77, 'pacA', h(otk.73)>,
+                       vk.81)
+    
+    46. gid   = gid.72
+        otk   = otk.73
+        otk_secret
+              = (x.136*inv((x.137*x.138)))
+        pac   = x.139^(x.137*x.140*inv(x.141))
+        receiver
+              = receiver.77
+        sender
+              = sender.78
+        sig   = sig.80
+        vk    = vk.81
+        z     = x.139^(x.136*x.140*inv((x.138*x.141)))
+        z.1   = verify(sig.80,
+                       <'SAGA_OTK_grant_v1', gid.72, sender.78, x.139^(x.137*x.140*inv(x.141)), 
+                        receiver.77, 'pacA', h(otk.73)>,
+                       vk.81)
+    
+    47. gid   = gid.72
+        otk   = otk.73
+        otk_secret
+              = (x.136*inv((x.137*x.138)))
+        pac   = x.139^(x.137*x.140*inv((x.136*x.141)))
+        receiver
+              = receiver.77
+        sender
+              = sender.78
+        sig   = sig.80
+        vk    = vk.81
+        z     = x.139^(x.140*inv((x.138*x.141)))
+        z.1   = verify(sig.80,
+                       <'SAGA_OTK_grant_v1', gid.72, sender.78, 
+                        x.139^(x.137*x.140*inv((x.136*x.141))), receiver.77, 'pacA', h(otk.73)>,
+                       vk.81)
+    
+    48. gid   = gid.73
+        otk   = otk.74
+        otk_secret
+              = (x.137*x.138*inv((x.139*x.140)))
+        pac   = x.141^(x.139*x.142*inv((x.137*x.143)))
+        receiver
+              = receiver.78
+        sender
+              = sender.79
+        sig   = sig.81
+        vk    = vk.82
+        z     = x.141^(x.138*x.142*inv((x.140*x.143)))
+        z.1   = verify(sig.81,
+                       <'SAGA_OTK_grant_v1', gid.73, sender.79, 
+                        x.141^(x.139*x.142*inv((x.137*x.143))), receiver.78, 'pacA', h(otk.74)>,
+                       vk.82)
+    
+    49. gid   = gid.74
+        otk   = otk.75
+        otk_secret
+              = one
+        pac   = pac.77
+        receiver
+              = receiver.79
+        sender
+              = sender.80
+        sig   = sign(<'SAGA_OTK_grant_v1', gid.74, sender.80, pac.77, 
+                      receiver.79, 'pacA', h(otk.75)>,
+                     x.145)
+        vk    = pk(x.145)
+        z     = pac.77
+        z.1   = true
+    
+    50. gid   = gid.74
+        otk   = otk.75
+        pac   = DH_neutral
+        receiver
+              = receiver.79
+        sender
+              = sender.80
+        sig   = sign(<'SAGA_OTK_grant_v1', gid.74, sender.80, DH_neutral, 
+                      receiver.79, 'pacA', h(otk.75)>,
+                     x.145)
+        vk    = pk(x.145)
+        z     = DH_neutral
+        z.1   = true
+    
+    51. gid   = gid.75
+        otk   = otk.76
+        otk_secret
+              = otk_secret.77
+        pac   = pac.78
+        receiver
+              = receiver.80
+        sender
+              = sender.81
+        sig   = sign(<'SAGA_OTK_grant_v1', gid.75, sender.81, pac.78, 
+                      receiver.80, 'pacA', h(otk.76)>,
+                     x.147)
+        vk    = pk(x.147)
+        z     = pac.78^otk_secret.77
+        z.1   = true
+    
+    52. gid   = gid.75
+        otk   = otk.76
+        otk_secret
+              = otk_secret.77
+        pac   = z.89^inv(otk_secret.77)
+        receiver
+              = receiver.80
+        sender
+              = sender.81
+        sig   = sign(<'SAGA_OTK_grant_v1', gid.75, sender.81, 
+                      z.89^inv(otk_secret.77), receiver.80, 'pacA', h(otk.76)>,
+                     x.147)
+        vk    = pk(x.147)
+        z     = z.89
+        z.1   = true
+    
+    53. gid   = gid.75
+        otk   = otk.76
+        otk_secret
+              = inv(x.141)
+        pac   = z.89^x.141
+        receiver
+              = receiver.80
+        sender
+              = sender.81
+        sig   = sign(<'SAGA_OTK_grant_v1', gid.75, sender.81, z.89^x.141, 
+                      receiver.80, 'pacA', h(otk.76)>,
+                     x.147)
+        vk    = pk(x.147)
+        z     = z.89
+        z.1   = true
+    
+    54. gid   = gid.76
+        otk   = otk.77
+        otk_secret
+              = otk_secret.78
+        pac   = x.143^x.144
+        receiver
+              = receiver.81
+        sender
+              = sender.82
+        sig   = sign(<'SAGA_OTK_grant_v1', gid.76, sender.82, x.143^x.144, 
+                      receiver.81, 'pacA', h(otk.77)>,
+                     x.149)
+        vk    = pk(x.149)
+        z     = x.143^(otk_secret.78*x.144)
+        z.1   = true
+    
+    55. gid   = gid.76
+        otk   = otk.77
+        otk_secret
+              = otk_secret.78
+        pac   = x.143^inv((otk_secret.78*x.144))
+        receiver
+              = receiver.81
+        sender
+              = sender.82
+        sig   = sign(<'SAGA_OTK_grant_v1', gid.76, sender.82, 
+                      x.143^inv((otk_secret.78*x.144)), receiver.81, 'pacA', h(otk.77)>,
+                     x.149)
+        vk    = pk(x.149)
+        z     = x.143^inv(x.144)
+        z.1   = true
+    
+    56. gid   = gid.76
+        otk   = otk.77
+        otk_secret
+              = otk_secret.78
+        pac   = x.143^(x.144*inv(otk_secret.78))
+        receiver
+              = receiver.81
+        sender
+              = sender.82
+        sig   = sign(<'SAGA_OTK_grant_v1', gid.76, sender.82, 
+                      x.143^(x.144*inv(otk_secret.78)), receiver.81, 'pacA', h(otk.77)>,
+                     x.149)
+        vk    = pk(x.149)
+        z     = x.143^x.144
+        z.1   = true
+    
+    57. gid   = gid.76
+        otk   = otk.77
+        otk_secret
+              = inv(x.142)
+        pac   = x.143^inv(x.144)
+        receiver
+              = receiver.81
+        sender
+              = sender.82
+        sig   = sign(<'SAGA_OTK_grant_v1', gid.76, sender.82, x.143^inv(x.144), 
+                      receiver.81, 'pacA', h(otk.77)>,
+                     x.149)
+        vk    = pk(x.149)
+        z     = x.143^inv((x.142*x.144))
+        z.1   = true
+    
+    58. gid   = gid.76
+        otk   = otk.77
+        otk_secret
+              = inv(x.142)
+        pac   = x.143^(x.142*x.144)
+        receiver
+              = receiver.81
+        sender
+              = sender.82
+        sig   = sign(<'SAGA_OTK_grant_v1', gid.76, sender.82, 
+                      x.143^(x.142*x.144), receiver.81, 'pacA', h(otk.77)>,
+                     x.149)
+        vk    = pk(x.149)
+        z     = x.143^x.144
+        z.1   = true
+    
+    59. gid   = gid.76
+        otk   = otk.77
+        otk_secret
+              = inv((x.142*x.143))
+        pac   = x.144^x.143
+        receiver
+              = receiver.81
+        sender
+              = sender.82
+        sig   = sign(<'SAGA_OTK_grant_v1', gid.76, sender.82, x.144^x.143, 
+                      receiver.81, 'pacA', h(otk.77)>,
+                     x.149)
+        vk    = pk(x.149)
+        z     = x.144^inv(x.142)
+        z.1   = true
+    
+    60. gid   = gid.76
+        otk   = otk.77
+        otk_secret
+              = (x.142*x.143)
+        pac   = x.144^inv(x.142)
+        receiver
+              = receiver.81
+        sender
+              = sender.82
+        sig   = sign(<'SAGA_OTK_grant_v1', gid.76, sender.82, x.144^inv(x.142), 
+                      receiver.81, 'pacA', h(otk.77)>,
+                     x.149)
+        vk    = pk(x.149)
+        z     = x.144^x.143
+        z.1   = true
+    
+    61. gid   = gid.76
+        otk   = otk.77
+        otk_secret
+              = (x.142*inv(x.143))
+        pac   = z.90^(x.143*inv(x.142))
+        receiver
+              = receiver.81
+        sender
+              = sender.82
+        sig   = sign(<'SAGA_OTK_grant_v1', gid.76, sender.82, 
+                      z.90^(x.143*inv(x.142)), receiver.81, 'pacA', h(otk.77)>,
+                     x.149)
+        vk    = pk(x.149)
+        z     = z.90
+        z.1   = true
+    
+    62. gid   = gid.76
+        otk   = otk.77
+        otk_secret
+              = (x.142*inv(x.143))
+        pac   = x.144^x.143
+        receiver
+              = receiver.81
+        sender
+              = sender.82
+        sig   = sign(<'SAGA_OTK_grant_v1', gid.76, sender.82, x.144^x.143, 
+                      receiver.81, 'pacA', h(otk.77)>,
+                     x.149)
+        vk    = pk(x.149)
+        z     = x.144^x.142
+        z.1   = true
+    
+    63. gid   = gid.77
+        otk   = otk.78
+        otk_secret
+              = otk_secret.79
+        pac   = x.144^(x.145*inv((otk_secret.79*x.146)))
+        receiver
+              = receiver.82
+        sender
+              = sender.83
+        sig   = sign(<'SAGA_OTK_grant_v1', gid.77, sender.83, 
+                      x.144^(x.145*inv((otk_secret.79*x.146))), receiver.82, 'pacA', h(otk.78)
+                     >,
+                     x.151)
+        vk    = pk(x.151)
+        z     = x.144^(x.145*inv(x.146))
+        z.1   = true
+    
+    64. gid   = gid.77
+        otk   = otk.78
+        otk_secret
+              = inv(x.143)
+        pac   = x.144^(x.145*inv(x.146))
+        receiver
+              = receiver.82
+        sender
+              = sender.83
+        sig   = sign(<'SAGA_OTK_grant_v1', gid.77, sender.83, 
+                      x.144^(x.145*inv(x.146)), receiver.82, 'pacA', h(otk.78)>,
+                     x.151)
+        vk    = pk(x.151)
+        z     = x.144^(x.145*inv((x.143*x.146)))
+        z.1   = true
+    
+    65. gid   = gid.77
+        otk   = otk.78
+        otk_secret
+              = inv((x.143*x.144))
+        pac   = x.145^(x.143*x.146)
+        receiver
+              = receiver.82
+        sender
+              = sender.83
+        sig   = sign(<'SAGA_OTK_grant_v1', gid.77, sender.83, 
+                      x.145^(x.143*x.146), receiver.82, 'pacA', h(otk.78)>,
+                     x.151)
+        vk    = pk(x.151)
+        z     = x.145^(x.146*inv(x.144))
+        z.1   = true
+    
+    66. gid   = gid.77
+        otk   = otk.78
+        otk_secret
+              = inv((x.143*x.144))
+        pac   = x.145^(x.143*inv(x.146))
+        receiver
+              = receiver.82
+        sender
+              = sender.83
+        sig   = sign(<'SAGA_OTK_grant_v1', gid.77, sender.83, 
+                      x.145^(x.143*inv(x.146)), receiver.82, 'pacA', h(otk.78)>,
+                     x.151)
+        vk    = pk(x.151)
+        z     = x.145^inv((x.144*x.146))
+        z.1   = true
+    
+    67. gid   = gid.77
+        otk   = otk.78
+        otk_secret
+              = (x.143*x.144)
+        pac   = x.145^inv((x.143*x.146))
+        receiver
+              = receiver.82
+        sender
+              = sender.83
+        sig   = sign(<'SAGA_OTK_grant_v1', gid.77, sender.83, 
+                      x.145^inv((x.143*x.146)), receiver.82, 'pacA', h(otk.78)>,
+                     x.151)
+        vk    = pk(x.151)
+        z     = x.145^(x.144*inv(x.146))
+        z.1   = true
+    
+    68. gid   = gid.77
+        otk   = otk.78
+        otk_secret
+              = (x.143*x.144)
+        pac   = x.145^(x.146*inv(x.143))
+        receiver
+              = receiver.82
+        sender
+              = sender.83
+        sig   = sign(<'SAGA_OTK_grant_v1', gid.77, sender.83, 
+                      x.145^(x.146*inv(x.143)), receiver.82, 'pacA', h(otk.78)>,
+                     x.151)
+        vk    = pk(x.151)
+        z     = x.145^(x.144*x.146)
+        z.1   = true
+    
+    69. gid   = gid.77
+        otk   = otk.78
+        otk_secret
+              = (x.143*x.144*inv(x.145))
+        pac   = x.146^(x.145*inv(x.143))
+        receiver
+              = receiver.82
+        sender
+              = sender.83
+        sig   = sign(<'SAGA_OTK_grant_v1', gid.77, sender.83, 
+                      x.146^(x.145*inv(x.143)), receiver.82, 'pacA', h(otk.78)>,
+                     x.151)
+        vk    = pk(x.151)
+        z     = x.146^x.144
+        z.1   = true
+    
+    70. gid   = gid.77
+        otk   = otk.78
+        otk_secret
+              = (x.143*inv(x.144))
+        pac   = x.145^inv(x.146)
+        receiver
+              = receiver.82
+        sender
+              = sender.83
+        sig   = sign(<'SAGA_OTK_grant_v1', gid.77, sender.83, x.145^inv(x.146), 
+                      receiver.82, 'pacA', h(otk.78)>,
+                     x.151)
+        vk    = pk(x.151)
+        z     = x.145^(x.143*inv((x.144*x.146)))
+        z.1   = true
+    
+    71. gid   = gid.77
+        otk   = otk.78
+        otk_secret
+              = (x.143*inv(x.144))
+        pac   = x.145^inv((x.143*x.146))
+        receiver
+              = receiver.82
+        sender
+              = sender.83
+        sig   = sign(<'SAGA_OTK_grant_v1', gid.77, sender.83, 
+                      x.145^inv((x.143*x.146)), receiver.82, 'pacA', h(otk.78)>,
+                     x.151)
+        vk    = pk(x.151)
+        z     = x.145^inv((x.144*x.146))
+        z.1   = true
+    
+    72. gid   = gid.77
+        otk   = otk.78
+        otk_secret
+              = (x.143*inv(x.144))
+        pac   = x.145^(x.144*x.146)
+        receiver
+              = receiver.82
+        sender
+              = sender.83
+        sig   = sign(<'SAGA_OTK_grant_v1', gid.77, sender.83, 
+                      x.145^(x.144*x.146), receiver.82, 'pacA', h(otk.78)>,
+                     x.151)
+        vk    = pk(x.151)
+        z     = x.145^(x.143*x.146)
+        z.1   = true
+    
+    73. gid   = gid.77
+        otk   = otk.78
+        otk_secret
+              = (x.143*inv(x.144))
+        pac   = x.145^(x.144*x.146*inv(x.143))
+        receiver
+              = receiver.82
+        sender
+              = sender.83
+        sig   = sign(<'SAGA_OTK_grant_v1', gid.77, sender.83, 
+                      x.145^(x.144*x.146*inv(x.143)), receiver.82, 'pacA', h(otk.78)>,
+                     x.151)
+        vk    = pk(x.151)
+        z     = x.145^x.146
+        z.1   = true
+    
+    74. gid   = gid.77
+        otk   = otk.78
+        otk_secret
+              = (x.143*inv(x.144))
+        pac   = x.145^(x.144*inv((x.143*x.146)))
+        receiver
+              = receiver.82
+        sender
+              = sender.83
+        sig   = sign(<'SAGA_OTK_grant_v1', gid.77, sender.83, 
+                      x.145^(x.144*inv((x.143*x.146))), receiver.82, 'pacA', h(otk.78)>,
+                     x.151)
+        vk    = pk(x.151)
+        z     = x.145^inv(x.146)
+        z.1   = true
+    
+    75. gid   = gid.77
+        otk   = otk.78
+        otk_secret
+              = (x.143*inv((x.144*x.145)))
+        pac   = x.146^x.145
+        receiver
+              = receiver.82
+        sender
+              = sender.83
+        sig   = sign(<'SAGA_OTK_grant_v1', gid.77, sender.83, x.146^x.145, 
+                      receiver.82, 'pacA', h(otk.78)>,
+                     x.151)
+        vk    = pk(x.151)
+        z     = x.146^(x.143*inv(x.144))
+        z.1   = true
+    
+    76. gid   = gid.77
+        otk   = otk.78
+        otk_secret
+              = (x.143*inv((x.144*x.145)))
+        pac   = x.146^(x.145*inv(x.143))
+        receiver
+              = receiver.82
+        sender
+              = sender.83
+        sig   = sign(<'SAGA_OTK_grant_v1', gid.77, sender.83, 
+                      x.146^(x.145*inv(x.143)), receiver.82, 'pacA', h(otk.78)>,
+                     x.151)
+        vk    = pk(x.151)
+        z     = x.146^inv(x.144)
+        z.1   = true
+    
+    77. gid   = gid.78
+        otk   = otk.79
+        otk_secret
+              = inv((x.144*x.145))
+        pac   = x.146^(x.144*x.147*inv(x.148))
+        receiver
+              = receiver.83
+        sender
+              = sender.84
+        sig   = sign(<'SAGA_OTK_grant_v1', gid.78, sender.84, 
+                      x.146^(x.144*x.147*inv(x.148)), receiver.83, 'pacA', h(otk.79)>,
+                     x.153)
+        vk    = pk(x.153)
+        z     = x.146^(x.147*inv((x.145*x.148)))
+        z.1   = true
+    
+    78. gid   = gid.78
+        otk   = otk.79
+        otk_secret
+              = (x.144*x.145)
+        pac   = x.146^(x.147*inv((x.144*x.148)))
+        receiver
+              = receiver.83
+        sender
+              = sender.84
+        sig   = sign(<'SAGA_OTK_grant_v1', gid.78, sender.84, 
+                      x.146^(x.147*inv((x.144*x.148))), receiver.83, 'pacA', h(otk.79)>,
+                     x.153)
+        vk    = pk(x.153)
+        z     = x.146^(x.145*x.147*inv(x.148))
+        z.1   = true
+    
+    79. gid   = gid.78
+        otk   = otk.79
+        otk_secret
+              = (x.144*x.145*inv(x.146))
+        pac   = x.147^inv((x.145*x.148))
+        receiver
+              = receiver.83
+        sender
+              = sender.84
+        sig   = sign(<'SAGA_OTK_grant_v1', gid.78, sender.84, 
+                      x.147^inv((x.145*x.148)), receiver.83, 'pacA', h(otk.79)>,
+                     x.153)
+        vk    = pk(x.153)
+        z     = x.147^(x.144*inv((x.146*x.148)))
+        z.1   = true
+    
+    80. gid   = gid.78
+        otk   = otk.79
+        otk_secret
+              = (x.144*x.145*inv(x.146))
+        pac   = x.147^(x.146*x.148*inv(x.144))
+        receiver
+              = receiver.83
+        sender
+              = sender.84
+        sig   = sign(<'SAGA_OTK_grant_v1', gid.78, sender.84, 
+                      x.147^(x.146*x.148*inv(x.144)), receiver.83, 'pacA', h(otk.79)>,
+                     x.153)
+        vk    = pk(x.153)
+        z     = x.147^(x.145*x.148)
+        z.1   = true
+    
+    81. gid   = gid.78
+        otk   = otk.79
+        otk_secret
+              = (x.144*x.145*inv(x.146))
+        pac   = x.147^(x.146*inv((x.144*x.148)))
+        receiver
+              = receiver.83
+        sender
+              = sender.84
+        sig   = sign(<'SAGA_OTK_grant_v1', gid.78, sender.84, 
+                      x.147^(x.146*inv((x.144*x.148))), receiver.83, 'pacA', h(otk.79)>,
+                     x.153)
+        vk    = pk(x.153)
+        z     = x.147^(x.145*inv(x.148))
+        z.1   = true
+    
+    82. gid   = gid.78
+        otk   = otk.79
+        otk_secret
+              = (x.144*x.145*inv((x.146*x.147)))
+        pac   = x.148^(x.147*inv(x.145))
+        receiver
+              = receiver.83
+        sender
+              = sender.84
+        sig   = sign(<'SAGA_OTK_grant_v1', gid.78, sender.84, 
+                      x.148^(x.147*inv(x.145)), receiver.83, 'pacA', h(otk.79)>,
+                     x.153)
+        vk    = pk(x.153)
+        z     = x.148^(x.144*inv(x.146))
+        z.1   = true
+    
+    83. gid   = gid.78
+        otk   = otk.79
+        otk_secret
+              = (x.144*inv(x.145))
+        pac   = x.146^(x.145*x.147*inv((x.144*x.148)))
+        receiver
+              = receiver.83
+        sender
+              = sender.84
+        sig   = sign(<'SAGA_OTK_grant_v1', gid.78, sender.84, 
+                      x.146^(x.145*x.147*inv((x.144*x.148))), receiver.83, 'pacA', h(otk.79)>,
+                     x.153)
+        vk    = pk(x.153)
+        z     = x.146^(x.147*inv(x.148))
+        z.1   = true
+    
+    84. gid   = gid.78
+        otk   = otk.79
+        otk_secret
+              = (x.144*inv(x.145))
+        pac   = x.146^(x.147*inv(x.148))
+        receiver
+              = receiver.83
+        sender
+              = sender.84
+        sig   = sign(<'SAGA_OTK_grant_v1', gid.78, sender.84, 
+                      x.146^(x.147*inv(x.148)), receiver.83, 'pacA', h(otk.79)>,
+                     x.153)
+        vk    = pk(x.153)
+        z     = x.146^(x.144*x.147*inv((x.145*x.148)))
+        z.1   = true
+    
+    85. gid   = gid.78
+        otk   = otk.79
+        otk_secret
+              = (x.144*inv(x.145))
+        pac   = x.146^(x.147*inv((x.144*x.148)))
+        receiver
+              = receiver.83
+        sender
+              = sender.84
+        sig   = sign(<'SAGA_OTK_grant_v1', gid.78, sender.84, 
+                      x.146^(x.147*inv((x.144*x.148))), receiver.83, 'pacA', h(otk.79)>,
+                     x.153)
+        vk    = pk(x.153)
+        z     = x.146^(x.147*inv((x.145*x.148)))
+        z.1   = true
+    
+    86. gid   = gid.78
+        otk   = otk.79
+        otk_secret
+              = (x.144*inv((x.145*x.146)))
+        pac   = x.147^(x.145*x.148)
+        receiver
+              = receiver.83
+        sender
+              = sender.84
+        sig   = sign(<'SAGA_OTK_grant_v1', gid.78, sender.84, 
+                      x.147^(x.145*x.148), receiver.83, 'pacA', h(otk.79)>,
+                     x.153)
+        vk    = pk(x.153)
+        z     = x.147^(x.144*x.148*inv(x.146))
+        z.1   = true
+    
+    87. gid   = gid.78
+        otk   = otk.79
+        otk_secret
+              = (x.144*inv((x.145*x.146)))
+        pac   = x.147^(x.145*x.148*inv(x.144))
+        receiver
+              = receiver.83
+        sender
+              = sender.84
+        sig   = sign(<'SAGA_OTK_grant_v1', gid.78, sender.84, 
+                      x.147^(x.145*x.148*inv(x.144)), receiver.83, 'pacA', h(otk.79)>,
+                     x.153)
+        vk    = pk(x.153)
+        z     = x.147^(x.148*inv(x.146))
+        z.1   = true
+    
+    88. gid   = gid.78
+        otk   = otk.79
+        otk_secret
+              = (x.144*inv((x.145*x.146)))
+        pac   = x.147^(x.145*inv(x.148))
+        receiver
+              = receiver.83
+        sender
+              = sender.84
+        sig   = sign(<'SAGA_OTK_grant_v1', gid.78, sender.84, 
+                      x.147^(x.145*inv(x.148)), receiver.83, 'pacA', h(otk.79)>,
+                     x.153)
+        vk    = pk(x.153)
+        z     = x.147^(x.144*inv((x.146*x.148)))
+        z.1   = true
+    
+    89. gid   = gid.78
+        otk   = otk.79
+        otk_secret
+              = (x.144*inv((x.145*x.146)))
+        pac   = x.147^(x.145*inv((x.144*x.148)))
+        receiver
+              = receiver.83
+        sender
+              = sender.84
+        sig   = sign(<'SAGA_OTK_grant_v1', gid.78, sender.84, 
+                      x.147^(x.145*inv((x.144*x.148))), receiver.83, 'pacA', h(otk.79)>,
+                     x.153)
+        vk    = pk(x.153)
+        z     = x.147^inv((x.146*x.148))
+        z.1   = true
+    
+    90. gid   = gid.79
+        otk   = otk.80
+        otk_secret
+              = (x.145*x.146*inv(x.147))
+        pac   = x.148^(x.147*x.149*inv((x.145*x.150)))
+        receiver
+              = receiver.84
+        sender
+              = sender.85
+        sig   = sign(<'SAGA_OTK_grant_v1', gid.79, sender.85, 
+                      x.148^(x.147*x.149*inv((x.145*x.150))), receiver.84, 'pacA', h(otk.80)>,
+                     x.155)
+        vk    = pk(x.155)
+        z     = x.148^(x.146*x.149*inv(x.150))
+        z.1   = true
+    
+    91. gid   = gid.79
+        otk   = otk.80
+        otk_secret
+              = (x.145*x.146*inv(x.147))
+        pac   = x.148^(x.149*inv((x.145*x.150)))
+        receiver
+              = receiver.84
+        sender
+              = sender.85
+        sig   = sign(<'SAGA_OTK_grant_v1', gid.79, sender.85, 
+                      x.148^(x.149*inv((x.145*x.150))), receiver.84, 'pacA', h(otk.80)>,
+                     x.155)
+        vk    = pk(x.155)
+        z     = x.148^(x.146*x.149*inv((x.147*x.150)))
+        z.1   = true
+    
+    92. gid   = gid.79
+        otk   = otk.80
+        otk_secret
+              = (x.145*x.146*inv((x.147*x.148)))
+        pac   = x.149^(x.147*x.150*inv(x.145))
+        receiver
+              = receiver.84
+        sender
+              = sender.85
+        sig   = sign(<'SAGA_OTK_grant_v1', gid.79, sender.85, 
+                      x.149^(x.147*x.150*inv(x.145)), receiver.84, 'pacA', h(otk.80)>,
+                     x.155)
+        vk    = pk(x.155)
+        z     = x.149^(x.146*x.150*inv(x.148))
+        z.1   = true
+    
+    93. gid   = gid.79
+        otk   = otk.80
+        otk_secret
+              = (x.145*x.146*inv((x.147*x.148)))
+        pac   = x.149^(x.147*inv((x.145*x.150)))
+        receiver
+              = receiver.84
+        sender
+              = sender.85
+        sig   = sign(<'SAGA_OTK_grant_v1', gid.79, sender.85, 
+                      x.149^(x.147*inv((x.145*x.150))), receiver.84, 'pacA', h(otk.80)>,
+                     x.155)
+        vk    = pk(x.155)
+        z     = x.149^(x.146*inv((x.148*x.150)))
+        z.1   = true
+    
+    94. gid   = gid.79
+        otk   = otk.80
+        otk_secret
+              = (x.145*inv((x.146*x.147)))
+        pac   = x.148^(x.146*x.149*inv(x.150))
+        receiver
+              = receiver.84
+        sender
+              = sender.85
+        sig   = sign(<'SAGA_OTK_grant_v1', gid.79, sender.85, 
+                      x.148^(x.146*x.149*inv(x.150)), receiver.84, 'pacA', h(otk.80)>,
+                     x.155)
+        vk    = pk(x.155)
+        z     = x.148^(x.145*x.149*inv((x.147*x.150)))
+        z.1   = true
+    
+    95. gid   = gid.79
+        otk   = otk.80
+        otk_secret
+              = (x.145*inv((x.146*x.147)))
+        pac   = x.148^(x.146*x.149*inv((x.145*x.150)))
+        receiver
+              = receiver.84
+        sender
+              = sender.85
+        sig   = sign(<'SAGA_OTK_grant_v1', gid.79, sender.85, 
+                      x.148^(x.146*x.149*inv((x.145*x.150))), receiver.84, 'pacA', h(otk.80)>,
+                     x.155)
+        vk    = pk(x.155)
+        z     = x.148^(x.149*inv((x.147*x.150)))
+        z.1   = true
+    
+    96. gid   = gid.80
+        otk   = otk.81
+        otk_secret
+              = (x.146*x.147*inv((x.148*x.149)))
+        pac   = x.150^(x.148*x.151*inv((x.146*x.152)))
+        receiver
+              = receiver.85
+        sender
+              = sender.86
+        sig   = sign(<'SAGA_OTK_grant_v1', gid.80, sender.86, 
+                      x.150^(x.148*x.151*inv((x.146*x.152))), receiver.85, 'pacA', h(otk.81)>,
+                     x.157)
+        vk    = pk(x.157)
+        z     = x.150^(x.147*x.151*inv((x.149*x.152)))
+        z.1   = true
+  */
+
+rule (modulo E) Sender_Decrypts_Token:
+   [
+   WaitingForToken( receiver, sender, sid, otk, sk ),
+   TLSTokenResponse( receiver, sender, sid,
+                     senc(<'ACT', token, 'g'^sk, quota>,
+                          h(<'access-control-shdk-exchange', otk^sk>))
+   )
+   ]
+  --[
+  ClientDecryptedToken( receiver, sender, otk, token, 'g'^sk ),
+  ClientDecryptedACTQuota( receiver, sender, otk, token, 'g'^sk, quota )
+  ]->
+   [
+   ReadyForApplication( receiver, sender, otk, token, 'g'^sk,
+                        senc(<'ACT', token, 'g'^sk, quota>,
+                             h(<'access-control-shdk-exchange', otk^sk>)),
+                        quota
+   )
+   ]
+
+  /*
+  rule (modulo AC) Sender_Decrypts_Token:
+     [
+     WaitingForToken( receiver, sender, sid, otk, sk ),
+     TLSTokenResponse( receiver, sender, sid,
+                       senc(<'ACT', token, z, quota>, h(<'access-control-shdk-exchange', z.1>))
+     )
+     ]
+    --[
+    ClientDecryptedToken( receiver, sender, otk, token, z ),
+    ClientDecryptedACTQuota( receiver, sender, otk, token, z, quota )
+    ]->
+     [
+     ReadyForApplication( receiver, sender, otk, token, z,
+                          senc(<'ACT', token, z, quota>, h(<'access-control-shdk-exchange', z.1>)),
+                          quota
+     )
+     ]
+    variants (modulo AC)
+     1. otk   = otk.13
+        sk    = one
+        z     = 'g'
+        z.1   = otk.13
+    
+     2. otk   = otk.18
+        sk    = sk.23
+        z     = 'g'^sk.23
+        z.1   = otk.18^sk.23
+    
+     3. otk   = DH_neutral
+        sk    = sk.13
+        z     = 'g'^sk.13
+        z.1   = DH_neutral
+    
+     4. otk   = x.15^(x.16*x.17)
+        sk    = inv(x.16)
+        z     = 'g'^inv(x.16)
+        z.1   = x.15^x.17
+    
+     5. otk   = z.15^x.18
+        sk    = inv(x.18)
+        z     = 'g'^inv(x.18)
+        z.1   = z.15
+    
+     6. otk   = x.16^(x.17*x.18*inv(x.19))
+        sk    = (x.19*inv(x.18))
+        z     = 'g'^(x.19*inv(x.18))
+        z.1   = x.16^x.17
+    
+     7. otk   = x.16^(x.17*inv((x.18*x.19)))
+        sk    = (x.19*inv(x.17))
+        z     = 'g'^(x.19*inv(x.17))
+        z.1   = x.16^inv(x.18)
+    
+     8. otk   = z.16^(x.19*inv(x.20))
+        sk    = (x.20*inv(x.19))
+        z     = 'g'^(x.20*inv(x.19))
+        z.1   = z.16
+    
+     9. otk   = x.17^(x.18*x.19*inv((x.20*x.21)))
+        sk    = (x.21*inv(x.19))
+        z     = 'g'^(x.21*inv(x.19))
+        z.1   = x.17^(x.18*inv(x.20))
+    
+    10. otk   = x.19^x.20
+        sk    = inv((x.20*x.25))
+        z     = 'g'^inv((x.20*x.25))
+        z.1   = x.19^inv(x.25)
+    
+    11. otk   = x.19^x.20
+        sk    = (x.25*inv(x.20))
+        z     = 'g'^(x.25*inv(x.20))
+        z.1   = x.19^x.25
+    
+    12. otk   = x.19^inv(x.20)
+        sk    = inv(x.25)
+        z     = 'g'^inv(x.25)
+        z.1   = x.19^inv((x.20*x.25))
+    
+    13. otk   = x.19^inv(x.20)
+        sk    = (x.20*x.25)
+        z     = 'g'^(x.20*x.25)
+        z.1   = x.19^x.25
+    
+    14. otk   = x.20^x.21
+        sk    = (x.26*inv((x.21*x.27)))
+        z     = 'g'^(x.26*inv((x.21*x.27)))
+        z.1   = x.20^(x.26*inv(x.27))
+    
+    15. otk   = x.20^inv(x.21)
+        sk    = (x.26*inv(x.27))
+        z     = 'g'^(x.26*inv(x.27))
+        z.1   = x.20^(x.26*inv((x.21*x.27)))
+    
+    16. otk   = x.20^inv((x.21*x.22))
+        sk    = (x.21*x.27)
+        z     = 'g'^(x.21*x.27)
+        z.1   = x.20^(x.27*inv(x.22))
+    
+    17. otk   = x.20^inv((x.21*x.22))
+        sk    = (x.21*inv(x.27))
+        z     = 'g'^(x.21*inv(x.27))
+        z.1   = x.20^inv((x.22*x.27))
+    
+    18. otk   = x.20^(x.21*x.22)
+        sk    = inv((x.21*x.27))
+        z     = 'g'^inv((x.21*x.27))
+        z.1   = x.20^(x.22*inv(x.27))
+    
+    19. otk   = x.20^(x.21*x.22)
+        sk    = (x.27*inv(x.21))
+        z     = 'g'^(x.27*inv(x.21))
+        z.1   = x.20^(x.22*x.27)
+    
+    20. otk   = x.20^(x.21*inv(x.22))
+        sk    = inv(x.27)
+        z     = 'g'^inv(x.27)
+        z.1   = x.20^(x.21*inv((x.22*x.27)))
+    
+    21. otk   = x.20^(x.21*inv(x.22))
+        sk    = inv((x.21*x.27))
+        z     = 'g'^inv((x.21*x.27))
+        z.1   = x.20^inv((x.22*x.27))
+    
+    22. otk   = x.20^(x.21*inv(x.22))
+        sk    = (x.22*x.27)
+        z     = 'g'^(x.22*x.27)
+        z.1   = x.20^(x.21*x.27)
+    
+    23. otk   = x.20^(x.21*inv(x.22))
+        sk    = (x.22*x.27*inv(x.21))
+        z     = 'g'^(x.22*x.27*inv(x.21))
+        z.1   = x.20^x.27
+    
+    24. otk   = x.20^(x.21*inv(x.22))
+        sk    = (x.22*inv((x.21*x.27)))
+        z     = 'g'^(x.22*inv((x.21*x.27)))
+        z.1   = x.20^inv(x.27)
+    
+    25. otk   = x.21^inv((x.22*x.23))
+        sk    = (x.22*x.28*inv(x.29))
+        z     = 'g'^(x.22*x.28*inv(x.29))
+        z.1   = x.21^(x.28*inv((x.23*x.29)))
+    
+    26. otk   = x.21^(x.22*x.23)
+        sk    = (x.28*inv((x.22*x.29)))
+        z     = 'g'^(x.28*inv((x.22*x.29)))
+        z.1   = x.21^(x.23*x.28*inv(x.29))
+    
+    27. otk   = x.21^(x.22*x.23*inv(x.24))
+        sk    = inv((x.23*x.29))
+        z     = 'g'^inv((x.23*x.29))
+        z.1   = x.21^(x.22*inv((x.24*x.29)))
+    
+    28. otk   = x.21^(x.22*x.23*inv(x.24))
+        sk    = (x.24*x.29*inv(x.22))
+        z     = 'g'^(x.24*x.29*inv(x.22))
+        z.1   = x.21^(x.23*x.29)
+    
+    29. otk   = x.21^(x.22*x.23*inv(x.24))
+        sk    = (x.24*inv((x.22*x.29)))
+        z     = 'g'^(x.24*inv((x.22*x.29)))
+        z.1   = x.21^(x.23*inv(x.29))
+    
+    30. otk   = x.21^(x.22*inv(x.23))
+        sk    = (x.23*x.28*inv((x.22*x.29)))
+        z     = 'g'^(x.23*x.28*inv((x.22*x.29)))
+        z.1   = x.21^(x.28*inv(x.29))
+    
+    31. otk   = x.21^(x.22*inv(x.23))
+        sk    = (x.28*inv(x.29))
+        z     = 'g'^(x.28*inv(x.29))
+        z.1   = x.21^(x.22*x.28*inv((x.23*x.29)))
+    
+    32. otk   = x.21^(x.22*inv(x.23))
+        sk    = (x.28*inv((x.22*x.29)))
+        z     = 'g'^(x.28*inv((x.22*x.29)))
+        z.1   = x.21^(x.28*inv((x.23*x.29)))
+    
+    33. otk   = x.21^(x.22*inv((x.23*x.24)))
+        sk    = (x.23*x.29)
+        z     = 'g'^(x.23*x.29)
+        z.1   = x.21^(x.22*x.29*inv(x.24))
+    
+    34. otk   = x.21^(x.22*inv((x.23*x.24)))
+        sk    = (x.23*x.29*inv(x.22))
+        z     = 'g'^(x.23*x.29*inv(x.22))
+        z.1   = x.21^(x.29*inv(x.24))
+    
+    35. otk   = x.21^(x.22*inv((x.23*x.24)))
+        sk    = (x.23*inv(x.29))
+        z     = 'g'^(x.23*inv(x.29))
+        z.1   = x.21^(x.22*inv((x.24*x.29)))
+    
+    36. otk   = x.21^(x.22*inv((x.23*x.24)))
+        sk    = (x.23*inv((x.22*x.29)))
+        z     = 'g'^(x.23*inv((x.22*x.29)))
+        z.1   = x.21^inv((x.24*x.29))
+    
+    37. otk   = x.22^(x.23*x.24*inv(x.25))
+        sk    = (x.25*x.30*inv((x.23*x.31)))
+        z     = 'g'^(x.25*x.30*inv((x.23*x.31)))
+        z.1   = x.22^(x.24*x.30*inv(x.31))
+    
+    38. otk   = x.22^(x.23*x.24*inv(x.25))
+        sk    = (x.30*inv((x.23*x.31)))
+        z     = 'g'^(x.30*inv((x.23*x.31)))
+        z.1   = x.22^(x.24*x.30*inv((x.25*x.31)))
+    
+    39. otk   = x.22^(x.23*x.24*inv((x.25*x.26)))
+        sk    = (x.25*x.31*inv(x.23))
+        z     = 'g'^(x.25*x.31*inv(x.23))
+        z.1   = x.22^(x.24*x.31*inv(x.26))
+    
+    40. otk   = x.22^(x.23*x.24*inv((x.25*x.26)))
+        sk    = (x.25*inv((x.23*x.31)))
+        z     = 'g'^(x.25*inv((x.23*x.31)))
+        z.1   = x.22^(x.24*inv((x.26*x.31)))
+    
+    41. otk   = x.22^(x.23*inv((x.24*x.25)))
+        sk    = (x.24*x.30*inv(x.31))
+        z     = 'g'^(x.24*x.30*inv(x.31))
+        z.1   = x.22^(x.23*x.30*inv((x.25*x.31)))
+    
+    42. otk   = x.22^(x.23*inv((x.24*x.25)))
+        sk    = (x.24*x.30*inv((x.23*x.31)))
+        z     = 'g'^(x.24*x.30*inv((x.23*x.31)))
+        z.1   = x.22^(x.30*inv((x.25*x.31)))
+    
+    43. otk   = x.23^(x.24*x.25*inv((x.26*x.27)))
+        sk    = (x.26*x.32*inv((x.24*x.33)))
+        z     = 'g'^(x.26*x.32*inv((x.24*x.33)))
+        z.1   = x.23^(x.25*x.32*inv((x.27*x.33)))
+    
+    44. otk   = z.23^inv(sk.18)
+        sk    = sk.18
+        z     = 'g'^sk.18
+        z.1   = z.23
+    
+    45. otk   = x.32^x.33
+        sk    = sk.20
+        z     = 'g'^sk.20
+        z.1   = x.32^(sk.20*x.33)
+    
+    46. otk   = x.32^inv((sk.20*x.33))
+        sk    = sk.20
+        z     = 'g'^sk.20
+        z.1   = x.32^inv(x.33)
+    
+    47. otk   = x.32^(x.33*inv(sk.20))
+        sk    = sk.20
+        z     = 'g'^sk.20
+        z.1   = x.32^x.33
+    
+    48. otk   = x.33^(x.34*inv((sk.21*x.35)))
+        sk    = sk.21
+        z     = 'g'^sk.21
+        z.1   = x.33^(x.34*inv(x.35))
+  */
+
+rule (modulo E) Sender_Sends_Application_Request:
+   [
+   ReadyForApplication( receiver, sender, otk, token, pac, encrypted, quota
+   )
+   ]
+  --[ ClientSendsRequest( receiver, sender, otk, token, pac ) ]->
+   [ TLSApplicationRequest( sender, receiver, encrypted ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Receiver_Accepts_Application_Request:
+   [
+   TLSApplicationRequest( sender, receiver, encrypted ),
+   !Registered( sender, pac ),
+   ActiveToken( receiver, sender, otk, token, pac, encrypted, quota ),
+   !PositiveACTQuota( quota ), !ACTDebit( quota, next_quota )
+   ]
+  --[
+  RequestAccepted( receiver, sender, otk, token, pac ),
+  AcceptedACTQuota( receiver, sender, otk, token, pac, quota, next_quota ),
+  BackendExecuted( receiver, sender, otk, token, pac )
+  ]->
+   [ SpentObservedToken( receiver, sender, otk, token, pac, next_quota ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Receiver_Rejects_Zero_ACT_Quota:
+   [
+   TLSApplicationRequest( sender, receiver, encrypted ),
+   !Registered( sender, pac ),
+   ActiveToken( receiver, sender, otk, token, pac, encrypted, 'q0' )
+   ]
+  --[ ApplicationRejectedZeroACTQuota( receiver, sender, otk, token, pac )
+  ]->
+   [ ]
+
+  /* has exactly the trivial AC variant */
+
+lemma normal_B_completes:
+  exists-trace
+  "∃ k t pac #i #j #l.
+    ((((ProviderIssue( 'A', 'B', k ) @ #i) ∧
+       (ClientDecryptedToken( 'A', 'B', k, t, pac ) @ #j)) ∧
+      (RequestAccepted( 'A', 'B', k, t, pac ) @ #l)) ∧
+     (#i < #j)) ∧
+    (#j < #l)"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ k t pac #i #j #l.
+  (ProviderIssue( 'A', 'B', k ) @ #i) ∧
+  (ClientDecryptedToken( 'A', 'B', k, t, pac ) @ #j) ∧
+  (RequestAccepted( 'A', 'B', k, t, pac ) @ #l)
+ ∧
+  (#i < #j) ∧ (#j < #l)"
+*/
+simplify
+solve( !SigningKey( issuer ) ▶₁ #i )
+  case Setup
+  solve( TLSAccessRequest( 'B', 'Provider', 'A', request ) ▶₂ #i )
+    case Sender_Requests_Access
+    solve( !Registered( 'B', pac ) ▶₃ #i )
+      case Setup
+      solve( !ProviderAllows( 'A', 'B' ) ▶₄ #i )
+        case Setup
+        solve( !PositiveProviderBudget( 'A', 'B' ) ▶₅ #i )
+          case Setup
+          solve( ProviderCredit( 'A', 'B' ) ▶₆ #i )
+            case Setup
+            solve( ProviderUnusedOTK( 'A', k ) ▶₇ #i )
+              case Setup_case_1
+              solve( WaitingForToken( 'A', 'B', sid, 'g'^~otk1, sk ) ▶₀ #j )
+                case Sender_Requests_Token
+                solve( TLSTokenResponse( 'A', 'B', ~sid,
+                                         senc(<'ACT', t, 'g'^~bsk, quota>,
+                                              h(<'access-control-shdk-exchange', 'g'^(~bsk*~otk1)>))
+                       ) ▶₁ #j )
+                  case Receiver_Issues_Token
+                  solve( TLSApplicationRequest( 'B', 'A', encrypted ) ▶₀ #l )
+                    case Sender_Sends_Application_Request
+                    solve( !Registered( 'B', 'g'^~bsk ) ▶₁ #l )
+                      case Setup
+                      solve( ActiveToken( 'A', 'B', 'g'^~otk1, ~token, 'g'^~bsk,
+                                          senc(<'ACT', ~token, 'g'^~bsk, 'q0'>,
+                                               h(<'access-control-shdk-exchange', 'g'^(~bsk*~otk1)>)),
+                                          quota
+                             ) ▶₂ #l )
+                        case Receiver_Issues_Token
+                        by solve( !PositiveACTQuota( 'q0' ) ▶₃ #l )
+                      qed
+                    qed
+                  qed
+                qed
+              qed
+            next
+              case Setup_case_2
+              solve( WaitingForToken( 'A', 'B', sid, 'g'^~otk2, sk ) ▶₀ #j )
+                case Sender_Requests_Token
+                solve( TLSTokenResponse( 'A', 'B', ~sid,
+                                         senc(<'ACT', t, 'g'^~bsk, quota>,
+                                              h(<'access-control-shdk-exchange', 'g'^(~bsk*~otk2)>))
+                       ) ▶₁ #j )
+                  case Receiver_Issues_Token
+                  solve( TLSApplicationRequest( 'B', 'A', encrypted ) ▶₀ #l )
+                    case Sender_Sends_Application_Request
+                    solve( !Registered( 'B', 'g'^~bsk ) ▶₁ #l )
+                      case Setup
+                      solve( ActiveToken( 'A', 'B', 'g'^~otk2, ~token, 'g'^~bsk,
+                                          senc(<'ACT', ~token, 'g'^~bsk, 'q0'>,
+                                               h(<'access-control-shdk-exchange', 'g'^(~bsk*~otk2)>)),
+                                          quota
+                             ) ▶₂ #l )
+                        case Receiver_Issues_Token
+                        by solve( !PositiveACTQuota( 'q0' ) ▶₃ #l )
+                      qed
+                    qed
+                  qed
+                qed
+              qed
+            qed
+          qed
+        qed
+      qed
+    qed
+  qed
+qed
+
+lemma normal_C_completes:
+  exists-trace
+  "∃ k t pac #i #j #l.
+    ((((ProviderIssue( 'A', 'C', k ) @ #i) ∧
+       (ClientDecryptedToken( 'A', 'C', k, t, pac ) @ #j)) ∧
+      (RequestAccepted( 'A', 'C', k, t, pac ) @ #l)) ∧
+     (#i < #j)) ∧
+    (#j < #l)"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ k t pac #i #j #l.
+  (ProviderIssue( 'A', 'C', k ) @ #i) ∧
+  (ClientDecryptedToken( 'A', 'C', k, t, pac ) @ #j) ∧
+  (RequestAccepted( 'A', 'C', k, t, pac ) @ #l)
+ ∧
+  (#i < #j) ∧ (#j < #l)"
+*/
+simplify
+solve( !SigningKey( issuer ) ▶₁ #i )
+  case Setup
+  solve( TLSAccessRequest( 'C', 'Provider', 'A', request ) ▶₂ #i )
+    case Sender_Requests_Access
+    solve( !Registered( 'C', pac ) ▶₃ #i )
+      case Setup
+      solve( !ProviderAllows( 'A', 'C' ) ▶₄ #i )
+        case Initialize_C_Policy
+        by solve( !PositiveProviderBudget( 'A', 'C' ) ▶₅ #i )
+      qed
+    qed
+  qed
+qed
+
+lemma transfer_after_C_exhaustion_completes:
+  exists-trace
+  "∃ kc kb tc tb pac #ic #ac #deny #ib #f #r #ab.
+    (((((((((((((((ProviderIssue( 'A', 'C', kc ) @ #ic) ∧
+                  (RequestAccepted( 'A', 'C', kc, tc, pac ) @ #ac)) ∧
+                 (ProviderRejectExhausted( 'A', 'C' ) @ #deny)) ∧
+                (ProviderHTTPStatus( 'A', 'C', '404', 'depleted_positive_budget'
+                 ) @ #deny)) ∧
+               (ProviderIssue( 'A', 'B', kb ) @ #ib)) ∧
+              (ForwardOTK( 'A', 'B', 'C', kb ) @ #f)) ∧
+             (ForwardReceived( 'A', 'B', 'C', kb ) @ #r)) ∧
+            (RequestAccepted( 'A', 'C', kb, tb, pac ) @ #ab)) ∧
+           (#ic < #ac)) ∧
+          (#ac < #deny)) ∧
+         (#deny < #f)) ∧
+        (#deny < #ib)) ∧
+       (#ib < #f)) ∧
+      (#f < #r)) ∧
+     (#r < #ab)) ∧
+    (¬(kc = kb))"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ kc kb tc tb pac #ic #ac #deny #ib #f #r #ab.
+  (ProviderIssue( 'A', 'C', kc ) @ #ic) ∧
+  (RequestAccepted( 'A', 'C', kc, tc, pac ) @ #ac) ∧
+  (ProviderRejectExhausted( 'A', 'C' ) @ #deny) ∧
+  (ProviderHTTPStatus( 'A', 'C', '404', 'depleted_positive_budget'
+   ) @ #deny) ∧
+  (ProviderIssue( 'A', 'B', kb ) @ #ib) ∧
+  (ForwardOTK( 'A', 'B', 'C', kb ) @ #f) ∧
+  (ForwardReceived( 'A', 'B', 'C', kb ) @ #r) ∧
+  (RequestAccepted( 'A', 'C', kb, tb, pac ) @ #ab)
+ ∧
+  (#ic < #ac) ∧
+  (#ac < #deny) ∧
+  (#deny < #f) ∧
+  (#deny < #ib) ∧
+  (#ib < #f) ∧
+  (#f < #r) ∧
+  (#r < #ab) ∧
+  (¬(kc = kb))"
+*/
+simplify
+solve( !SigningKey( issuer ) ▶₁ #ic )
+  case Setup
+  solve( TLSAccessRequest( 'C', 'Provider', 'A', request.1 ) ▶₂ #ic )
+    case Sender_Requests_Access
+    solve( !Registered( 'C', pac.2 ) ▶₃ #ic )
+      case Setup
+      solve( !ProviderAllows( 'A', 'C' ) ▶₄ #ic )
+        case Initialize_C_Policy
+        by solve( !PositiveProviderBudget( 'A', 'C' ) ▶₅ #ic )
+      qed
+    qed
+  qed
+qed
+
+lemma provider_per_sender_issuance_limit:
+  all-traces
+  "∀ a s k1 k2 #i #j.
+    ((ProviderIssue( a, s, k1 ) @ #i) ∧ (ProviderIssue( a, s, k2 ) @ #j)) ⇒
+    (#i = #j)"
+/*
+guarded formula characterizing all counter-examples:
+"∃ a s k1 k2 #i #j.
+  (ProviderIssue( a, s, k1 ) @ #i) ∧ (ProviderIssue( a, s, k2 ) @ #j)
+ ∧
+  ¬(#i = #j)"
+*/
+simplify
+solve( (#i < #j)  ∥ (#j < #i) )
+  case case_1
+  solve( !SigningKey( issuer ) ▶₁ #i )
+    case Setup
+    solve( TLSAccessRequest( s, 'Provider', a, request ) ▶₂ #i )
+      case Sender_Requests_Access_case_1
+      solve( !Registered( 'B', pac ) ▶₃ #i )
+        case Setup
+        solve( !ProviderAllows( 'A', 'B' ) ▶₄ #i )
+          case Setup
+          solve( !PositiveProviderBudget( 'A', 'B' ) ▶₅ #i )
+            case Setup
+            solve( ProviderCredit( 'A', 'B' ) ▶₆ #i )
+              case Setup
+              solve( ProviderUnusedOTK( 'A', k1 ) ▶₇ #i )
+                case Setup_case_1
+                solve( !SigningKey( issuer.1 ) ▶₁ #j )
+                  case Setup
+                  solve( TLSAccessRequest( 'B', 'Provider', 'A', request.1 ) ▶₂ #j )
+                    case Sender_Requests_Access
+                    solve( !Registered( 'B', pac ) ▶₃ #j )
+                      case Setup
+                      solve( !ProviderAllows( 'A', 'B' ) ▶₄ #j )
+                        case Setup
+                        solve( !PositiveProviderBudget( 'A', 'B' ) ▶₅ #j )
+                          case Setup
+                          solve( ProviderCredit( 'A', 'B' ) ▶₆ #j )
+                            case Setup
+                            by contradiction /* cyclic */
+                          qed
+                        qed
+                      qed
+                    qed
+                  qed
+                qed
+              next
+                case Setup_case_2
+                solve( !SigningKey( issuer.1 ) ▶₁ #j )
+                  case Setup
+                  solve( TLSAccessRequest( 'B', 'Provider', 'A', request.1 ) ▶₂ #j )
+                    case Sender_Requests_Access
+                    solve( !Registered( 'B', pac ) ▶₃ #j )
+                      case Setup
+                      solve( !ProviderAllows( 'A', 'B' ) ▶₄ #j )
+                        case Setup
+                        solve( !PositiveProviderBudget( 'A', 'B' ) ▶₅ #j )
+                          case Setup
+                          solve( ProviderCredit( 'A', 'B' ) ▶₆ #j )
+                            case Setup
+                            by contradiction /* cyclic */
+                          qed
+                        qed
+                      qed
+                    qed
+                  qed
+                qed
+              qed
+            qed
+          qed
+        qed
+      qed
+    next
+      case Sender_Requests_Access_case_2
+      solve( !Registered( 'C', pac ) ▶₃ #i )
+        case Setup
+        solve( !ProviderAllows( 'A', 'C' ) ▶₄ #i )
+          case Initialize_C_Policy
+          by solve( !PositiveProviderBudget( 'A', 'C' ) ▶₅ #i )
+        qed
+      qed
+    qed
+  qed
+next
+  case case_2
+  solve( !SigningKey( issuer ) ▶₁ #i )
+    case Setup
+    solve( TLSAccessRequest( s, 'Provider', a, request ) ▶₂ #i )
+      case Sender_Requests_Access_case_1
+      solve( !Registered( 'B', pac ) ▶₃ #i )
+        case Setup
+        solve( !ProviderAllows( 'A', 'B' ) ▶₄ #i )
+          case Setup
+          solve( !PositiveProviderBudget( 'A', 'B' ) ▶₅ #i )
+            case Setup
+            solve( ProviderCredit( 'A', 'B' ) ▶₆ #i )
+              case Setup
+              solve( ProviderUnusedOTK( 'A', k1 ) ▶₇ #i )
+                case Setup_case_1
+                solve( !SigningKey( issuer.1 ) ▶₁ #j )
+                  case Setup
+                  solve( TLSAccessRequest( 'B', 'Provider', 'A', request.1 ) ▶₂ #j )
+                    case Sender_Requests_Access
+                    solve( !Registered( 'B', pac ) ▶₃ #j )
+                      case Setup
+                      solve( !ProviderAllows( 'A', 'B' ) ▶₄ #j )
+                        case Setup
+                        solve( !PositiveProviderBudget( 'A', 'B' ) ▶₅ #j )
+                          case Setup
+                          solve( ProviderCredit( 'A', 'B' ) ▶₆ #j )
+                            case Setup
+                            by contradiction /* cyclic */
+                          qed
+                        qed
+                      qed
+                    qed
+                  qed
+                qed
+              next
+                case Setup_case_2
+                solve( !SigningKey( issuer.1 ) ▶₁ #j )
+                  case Setup
+                  solve( TLSAccessRequest( 'B', 'Provider', 'A', request.1 ) ▶₂ #j )
+                    case Sender_Requests_Access
+                    solve( !Registered( 'B', pac ) ▶₃ #j )
+                      case Setup
+                      solve( !ProviderAllows( 'A', 'B' ) ▶₄ #j )
+                        case Setup
+                        solve( !PositiveProviderBudget( 'A', 'B' ) ▶₅ #j )
+                          case Setup
+                          solve( ProviderCredit( 'A', 'B' ) ▶₆ #j )
+                            case Setup
+                            by contradiction /* cyclic */
+                          qed
+                        qed
+                      qed
+                    qed
+                  qed
+                qed
+              qed
+            qed
+          qed
+        qed
+      qed
+    next
+      case Sender_Requests_Access_case_2
+      solve( !Registered( 'C', pac ) ▶₃ #i )
+        case Setup
+        solve( !ProviderAllows( 'A', 'C' ) ▶₄ #i )
+          case Initialize_C_Policy
+          by solve( !PositiveProviderBudget( 'A', 'C' ) ▶₅ #i )
+        qed
+      qed
+    qed
+  qed
+qed
+
+lemma provider_issues_each_OTK_once:
+  all-traces
+  "∀ a s1 s2 k #i #j.
+    ((ProviderIssue( a, s1, k ) @ #i) ∧ (ProviderIssue( a, s2, k ) @ #j)) ⇒
+    (#i = #j)"
+/*
+guarded formula characterizing all counter-examples:
+"∃ a s1 s2 k #i #j.
+  (ProviderIssue( a, s1, k ) @ #i) ∧ (ProviderIssue( a, s2, k ) @ #j)
+ ∧
+  ¬(#i = #j)"
+*/
+simplify
+solve( (#i < #j)  ∥ (#j < #i) )
+  case case_1
+  solve( !SigningKey( issuer ) ▶₁ #i )
+    case Setup
+    solve( TLSAccessRequest( s1, 'Provider', a, request ) ▶₂ #i )
+      case Sender_Requests_Access_case_1
+      solve( !Registered( 'B', pac ) ▶₃ #i )
+        case Setup
+        solve( !ProviderAllows( 'A', 'B' ) ▶₄ #i )
+          case Setup
+          solve( !PositiveProviderBudget( 'A', 'B' ) ▶₅ #i )
+            case Setup
+            solve( ProviderCredit( 'A', 'B' ) ▶₆ #i )
+              case Setup
+              solve( ProviderUnusedOTK( 'A', k ) ▶₇ #i )
+                case Setup_case_1
+                solve( !SigningKey( issuer.1 ) ▶₁ #j )
+                  case Setup
+                  solve( TLSAccessRequest( s2, 'Provider', 'A', request.1 ) ▶₂ #j )
+                    case Sender_Requests_Access_case_1
+                    solve( !Registered( 'B', pac ) ▶₃ #j )
+                      case Setup
+                      solve( !ProviderAllows( 'A', 'B' ) ▶₄ #j )
+                        case Setup
+                        solve( !PositiveProviderBudget( 'A', 'B' ) ▶₅ #j )
+                          case Setup
+                          solve( ProviderCredit( 'A', 'B' ) ▶₆ #j )
+                            case Setup
+                            by contradiction /* cyclic */
+                          qed
+                        qed
+                      qed
+                    qed
+                  next
+                    case Sender_Requests_Access_case_2
+                    solve( !Registered( 'C', pac ) ▶₃ #j )
+                      case Setup
+                      solve( !ProviderAllows( 'A', 'C' ) ▶₄ #j )
+                        case Initialize_C_Policy
+                        by solve( !PositiveProviderBudget( 'A', 'C' ) ▶₅ #j )
+                      qed
+                    qed
+                  qed
+                qed
+              next
+                case Setup_case_2
+                solve( !SigningKey( issuer.1 ) ▶₁ #j )
+                  case Setup
+                  solve( TLSAccessRequest( s2, 'Provider', 'A', request.1 ) ▶₂ #j )
+                    case Sender_Requests_Access_case_1
+                    solve( !Registered( 'B', pac ) ▶₃ #j )
+                      case Setup
+                      solve( !ProviderAllows( 'A', 'B' ) ▶₄ #j )
+                        case Setup
+                        solve( !PositiveProviderBudget( 'A', 'B' ) ▶₅ #j )
+                          case Setup
+                          solve( ProviderCredit( 'A', 'B' ) ▶₆ #j )
+                            case Setup
+                            by contradiction /* cyclic */
+                          qed
+                        qed
+                      qed
+                    qed
+                  next
+                    case Sender_Requests_Access_case_2
+                    solve( !Registered( 'C', pac ) ▶₃ #j )
+                      case Setup
+                      solve( !ProviderAllows( 'A', 'C' ) ▶₄ #j )
+                        case Initialize_C_Policy
+                        by solve( !PositiveProviderBudget( 'A', 'C' ) ▶₅ #j )
+                      qed
+                    qed
+                  qed
+                qed
+              qed
+            qed
+          qed
+        qed
+      qed
+    next
+      case Sender_Requests_Access_case_2
+      solve( !Registered( 'C', pac ) ▶₃ #i )
+        case Setup
+        solve( !ProviderAllows( 'A', 'C' ) ▶₄ #i )
+          case Initialize_C_Policy
+          by solve( !PositiveProviderBudget( 'A', 'C' ) ▶₅ #i )
+        qed
+      qed
+    qed
+  qed
+next
+  case case_2
+  solve( !SigningKey( issuer ) ▶₁ #i )
+    case Setup
+    solve( TLSAccessRequest( s1, 'Provider', a, request ) ▶₂ #i )
+      case Sender_Requests_Access_case_1
+      solve( !Registered( 'B', pac ) ▶₃ #i )
+        case Setup
+        solve( !ProviderAllows( 'A', 'B' ) ▶₄ #i )
+          case Setup
+          solve( !PositiveProviderBudget( 'A', 'B' ) ▶₅ #i )
+            case Setup
+            solve( ProviderCredit( 'A', 'B' ) ▶₆ #i )
+              case Setup
+              solve( ProviderUnusedOTK( 'A', k ) ▶₇ #i )
+                case Setup_case_1
+                solve( !SigningKey( issuer.1 ) ▶₁ #j )
+                  case Setup
+                  solve( TLSAccessRequest( s2, 'Provider', 'A', request.1 ) ▶₂ #j )
+                    case Sender_Requests_Access_case_1
+                    solve( !Registered( 'B', pac ) ▶₃ #j )
+                      case Setup
+                      solve( !ProviderAllows( 'A', 'B' ) ▶₄ #j )
+                        case Setup
+                        solve( !PositiveProviderBudget( 'A', 'B' ) ▶₅ #j )
+                          case Setup
+                          solve( ProviderCredit( 'A', 'B' ) ▶₆ #j )
+                            case Setup
+                            by contradiction /* cyclic */
+                          qed
+                        qed
+                      qed
+                    qed
+                  next
+                    case Sender_Requests_Access_case_2
+                    solve( !Registered( 'C', pac ) ▶₃ #j )
+                      case Setup
+                      solve( !ProviderAllows( 'A', 'C' ) ▶₄ #j )
+                        case Initialize_C_Policy
+                        by solve( !PositiveProviderBudget( 'A', 'C' ) ▶₅ #j )
+                      qed
+                    qed
+                  qed
+                qed
+              next
+                case Setup_case_2
+                solve( !SigningKey( issuer.1 ) ▶₁ #j )
+                  case Setup
+                  solve( TLSAccessRequest( s2, 'Provider', 'A', request.1 ) ▶₂ #j )
+                    case Sender_Requests_Access_case_1
+                    solve( !Registered( 'B', pac ) ▶₃ #j )
+                      case Setup
+                      solve( !ProviderAllows( 'A', 'B' ) ▶₄ #j )
+                        case Setup
+                        solve( !PositiveProviderBudget( 'A', 'B' ) ▶₅ #j )
+                          case Setup
+                          solve( ProviderCredit( 'A', 'B' ) ▶₆ #j )
+                            case Setup
+                            by contradiction /* cyclic */
+                          qed
+                        qed
+                      qed
+                    qed
+                  next
+                    case Sender_Requests_Access_case_2
+                    solve( !Registered( 'C', pac ) ▶₃ #j )
+                      case Setup
+                      solve( !ProviderAllows( 'A', 'C' ) ▶₄ #j )
+                        case Initialize_C_Policy
+                        by solve( !PositiveProviderBudget( 'A', 'C' ) ▶₅ #j )
+                      qed
+                    qed
+                  qed
+                qed
+              qed
+            qed
+          qed
+        qed
+      qed
+    next
+      case Sender_Requests_Access_case_2
+      solve( !Registered( 'C', pac ) ▶₃ #i )
+        case Setup
+        solve( !ProviderAllows( 'A', 'C' ) ▶₄ #i )
+          case Initialize_C_Policy
+          by solve( !PositiveProviderBudget( 'A', 'C' ) ▶₅ #i )
+        qed
+      qed
+    qed
+  qed
+qed
+
+lemma receiver_consumes_each_OTK_once:
+  all-traces
+  "∀ a s1 s2 k t1 t2 p1 p2 #i #j.
+    ((ReceiverTokenIssued( a, s1, k, t1, p1 ) @ #i) ∧
+     (ReceiverTokenIssued( a, s2, k, t2, p2 ) @ #j)) ⇒
+    (#i = #j)"
+/*
+guarded formula characterizing all counter-examples:
+"∃ a s1 s2 k t1 t2 p1 p2 #i #j.
+  (ReceiverTokenIssued( a, s1, k, t1, p1 ) @ #i) ∧
+  (ReceiverTokenIssued( a, s2, k, t2, p2 ) @ #j)
+ ∧
+  ¬(#i = #j)"
+*/
+simplify
+solve( (#i < #j)  ∥ (#j < #i) )
+  case case_1
+  solve( TLSTokenRequest( s1, a, sid, k, p1,
+                          <<'SAGA_OTK_grant_v1', gid, s1, p1, a, 'pacA', h(k)>, 
+                           sign(<'SAGA_OTK_grant_v1', gid, s1, p1, a, 'pacA', h(k)>, x)>
+         ) ▶₀ #i )
+    case Sender_Requests_Token_case_1
+    solve( !Registered( 'B', 'g'^~bsk ) ▶₁ #i )
+      case Setup
+      solve( !LocalAllows( 'A', 'B' ) ▶₂ #i )
+        case Setup
+        solve( !Trust( pk(~issuer) ) ▶₃ #i )
+          case Setup
+          solve( !ConfiguredACTQuota( quota ) ▶₄ #i )
+            case Initialize_ACT_Quota
+            solve( ReceiverUnusedOTK( 'A', 'g'^~otk1, otk_secret ) ▶₅ #i )
+              case Setup
+              solve( TLSTokenRequest( s2, 'A', sid.1, 'g'^~otk1, p2,
+                                      <<'SAGA_OTK_grant_v1', gid.1, s2, p2, 'A', 'pacA', h('g'^~otk1)>, 
+                                       sign(<'SAGA_OTK_grant_v1', gid.1, s2, p2, 'A', 'pacA', h('g'^~otk1)>,
+                                            x)
+                                      >
+                     ) ▶₀ #j )
+                case Sender_Requests_Token
+                solve( !Registered( 'B', 'g'^~bsk ) ▶₁ #j )
+                  case Setup
+                  solve( !LocalAllows( 'A', 'B' ) ▶₂ #j )
+                    case Setup
+                    solve( !Trust( pk(~issuer) ) ▶₃ #j )
+                      case Setup
+                      solve( !ConfiguredACTQuota( quota ) ▶₄ #j )
+                        case Initialize_ACT_Quota
+                        solve( ReceiverUnusedOTK( 'A', 'g'^~otk1, otk_secret ) ▶₅ #j )
+                          case Setup
+                          by contradiction /* cyclic */
+                        qed
+                      qed
+                    qed
+                  qed
+                qed
+              qed
+            qed
+          qed
+        qed
+      qed
+    qed
+  next
+    case Sender_Requests_Token_case_2
+    solve( !Registered( 'B', 'g'^~bsk ) ▶₁ #i )
+      case Setup
+      solve( !LocalAllows( 'A', 'B' ) ▶₂ #i )
+        case Setup
+        solve( !Trust( pk(~issuer) ) ▶₃ #i )
+          case Setup
+          solve( !ConfiguredACTQuota( quota ) ▶₄ #i )
+            case Initialize_ACT_Quota
+            solve( ReceiverUnusedOTK( 'A', 'g'^~otk2, otk_secret ) ▶₅ #i )
+              case Setup
+              solve( TLSTokenRequest( s2, 'A', sid.1, 'g'^~otk2, p2,
+                                      <<'SAGA_OTK_grant_v1', gid.1, s2, p2, 'A', 'pacA', h('g'^~otk2)>, 
+                                       sign(<'SAGA_OTK_grant_v1', gid.1, s2, p2, 'A', 'pacA', h('g'^~otk2)>,
+                                            x)
+                                      >
+                     ) ▶₀ #j )
+                case Sender_Requests_Token
+                solve( !Registered( 'B', 'g'^~bsk ) ▶₁ #j )
+                  case Setup
+                  solve( !LocalAllows( 'A', 'B' ) ▶₂ #j )
+                    case Setup
+                    solve( !Trust( pk(~issuer) ) ▶₃ #j )
+                      case Setup
+                      solve( !ConfiguredACTQuota( quota ) ▶₄ #j )
+                        case Initialize_ACT_Quota
+                        solve( ReceiverUnusedOTK( 'A', 'g'^~otk2, otk_secret ) ▶₅ #j )
+                          case Setup
+                          by contradiction /* cyclic */
+                        qed
+                      qed
+                    qed
+                  qed
+                qed
+              qed
+            qed
+          qed
+        qed
+      qed
+    qed
+  qed
+next
+  case case_2
+  solve( TLSTokenRequest( s1, a, sid, k, p1,
+                          <<'SAGA_OTK_grant_v1', gid, s1, p1, a, 'pacA', h(k)>, 
+                           sign(<'SAGA_OTK_grant_v1', gid, s1, p1, a, 'pacA', h(k)>, x)>
+         ) ▶₀ #i )
+    case Sender_Requests_Token_case_1
+    solve( !Registered( 'B', 'g'^~bsk ) ▶₁ #i )
+      case Setup
+      solve( !LocalAllows( 'A', 'B' ) ▶₂ #i )
+        case Setup
+        solve( !Trust( pk(~issuer) ) ▶₃ #i )
+          case Setup
+          solve( !ConfiguredACTQuota( quota ) ▶₄ #i )
+            case Initialize_ACT_Quota
+            solve( ReceiverUnusedOTK( 'A', 'g'^~otk1, otk_secret ) ▶₅ #i )
+              case Setup
+              solve( TLSTokenRequest( s2, 'A', sid.1, 'g'^~otk1, p2,
+                                      <<'SAGA_OTK_grant_v1', gid.1, s2, p2, 'A', 'pacA', h('g'^~otk1)>, 
+                                       sign(<'SAGA_OTK_grant_v1', gid.1, s2, p2, 'A', 'pacA', h('g'^~otk1)>,
+                                            x)
+                                      >
+                     ) ▶₀ #j )
+                case Sender_Requests_Token
+                solve( !Registered( 'B', 'g'^~bsk ) ▶₁ #j )
+                  case Setup
+                  solve( !LocalAllows( 'A', 'B' ) ▶₂ #j )
+                    case Setup
+                    solve( !Trust( pk(~issuer) ) ▶₃ #j )
+                      case Setup
+                      solve( !ConfiguredACTQuota( quota ) ▶₄ #j )
+                        case Initialize_ACT_Quota
+                        solve( ReceiverUnusedOTK( 'A', 'g'^~otk1, otk_secret ) ▶₅ #j )
+                          case Setup
+                          by contradiction /* cyclic */
+                        qed
+                      qed
+                    qed
+                  qed
+                qed
+              qed
+            qed
+          qed
+        qed
+      qed
+    qed
+  next
+    case Sender_Requests_Token_case_2
+    solve( !Registered( 'B', 'g'^~bsk ) ▶₁ #i )
+      case Setup
+      solve( !LocalAllows( 'A', 'B' ) ▶₂ #i )
+        case Setup
+        solve( !Trust( pk(~issuer) ) ▶₃ #i )
+          case Setup
+          solve( !ConfiguredACTQuota( quota ) ▶₄ #i )
+            case Initialize_ACT_Quota
+            solve( ReceiverUnusedOTK( 'A', 'g'^~otk2, otk_secret ) ▶₅ #i )
+              case Setup
+              solve( TLSTokenRequest( s2, 'A', sid.1, 'g'^~otk2, p2,
+                                      <<'SAGA_OTK_grant_v1', gid.1, s2, p2, 'A', 'pacA', h('g'^~otk2)>, 
+                                       sign(<'SAGA_OTK_grant_v1', gid.1, s2, p2, 'A', 'pacA', h('g'^~otk2)>,
+                                            x)
+                                      >
+                     ) ▶₀ #j )
+                case Sender_Requests_Token
+                solve( !Registered( 'B', 'g'^~bsk ) ▶₁ #j )
+                  case Setup
+                  solve( !LocalAllows( 'A', 'B' ) ▶₂ #j )
+                    case Setup
+                    solve( !Trust( pk(~issuer) ) ▶₃ #j )
+                      case Setup
+                      solve( !ConfiguredACTQuota( quota ) ▶₄ #j )
+                        case Initialize_ACT_Quota
+                        solve( ReceiverUnusedOTK( 'A', 'g'^~otk2, otk_secret ) ▶₅ #j )
+                          case Setup
+                          by contradiction /* cyclic */
+                        qed
+                      qed
+                    qed
+                  qed
+                qed
+              qed
+            qed
+          qed
+        qed
+      qed
+    qed
+  qed
+qed
+
+lemma accepted_request_has_matching_token_and_decryption:
+  all-traces
+  "∀ a s k t pac #i.
+    (RequestAccepted( a, s, k, t, pac ) @ #i) ⇒
+    (∃ #j #l.
+      (((ReceiverTokenIssued( a, s, k, t, pac ) @ #j) ∧
+        (ClientDecryptedToken( a, s, k, t, pac ) @ #l)) ∧
+       (#j < #l)) ∧
+      (#l < #i))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ a s k t pac #i.
+  (RequestAccepted( a, s, k, t, pac ) @ #i)
+ ∧
+  ∀ #j #l.
+   (ReceiverTokenIssued( a, s, k, t, pac ) @ #j) ∧
+   (ClientDecryptedToken( a, s, k, t, pac ) @ #l)
+  ⇒
+   ((¬(#j < #l)) ∨ (¬(#l < #i)))"
+*/
+simplify
+solve( TLSApplicationRequest( s, a, encrypted ) ▶₀ #i )
+  case Sender_Sends_Application_Request_case_1
+  solve( !Registered( 'B', pac ) ▶₁ #i )
+    case Setup
+    solve( ActiveToken( 'A', 'B', k, t, 'g'^~bsk,
+                        senc(<'ACT', ~token, 'g'^~bsk, 'q0'>,
+                             h(<'access-control-shdk-exchange', 'g'^(~bsk*~otk1)>)),
+                        quota
+           ) ▶₂ #i )
+      case Receiver_Issues_Token
+      by contradiction /* from formulas */
+    qed
+  qed
+next
+  case Sender_Sends_Application_Request_case_2
+  solve( !Registered( 'B', pac ) ▶₁ #i )
+    case Setup
+    solve( ActiveToken( 'A', 'B', k, t, 'g'^~bsk,
+                        senc(<'ACT', ~token, 'g'^~bsk, 'q0'>,
+                             h(<'access-control-shdk-exchange', 'g'^(~bsk*~otk2)>)),
+                        quota
+           ) ▶₂ #i )
+      case Receiver_Issues_Token
+      by contradiction /* from formulas */
+    qed
+  qed
+qed
+
+lemma long_term_keys_not_disclosed:
+  all-traces
+  "∀ s sk #i #j. ((LongTermKey( s, sk ) @ #i) ∧ (K( sk ) @ #j)) ⇒ (⊥)"
+/*
+guarded formula characterizing all counter-examples:
+"∃ s sk #i #j. (LongTermKey( s, sk ) @ #i) ∧ (K( sk ) @ #j)"
+*/
+simplify
+solve( LongTermKey( s, sk ) @ #i )
+  case Setup_case_1
+  by solve( !KU( ~bsk ) @ #vk )
+next
+  case Setup_case_2
+  by solve( !KU( ~csk ) @ #vk )
+qed
+
+lemma successful_use_requires_issue_to_same_sender:
+  all-traces
+  "∀ a s k t pac #i.
+    (RequestAccepted( a, s, k, t, pac ) @ #i) ⇒
+    (∃ #j. (ProviderIssue( a, s, k ) @ #j) ∧ (#j < #i))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ a s k t pac #i.
+  (RequestAccepted( a, s, k, t, pac ) @ #i)
+ ∧
+  ∀ #j. (ProviderIssue( a, s, k ) @ #j) ⇒ ¬(#j < #i)"
+*/
+simplify
+solve( TLSApplicationRequest( s, a, encrypted ) ▶₀ #i )
+  case Sender_Sends_Application_Request_case_1
+  solve( !Registered( 'B', pac ) ▶₁ #i )
+    case Setup
+    solve( ActiveToken( 'A', 'B', k, t, 'g'^~bsk,
+                        senc(<'ACT', ~token, 'g'^~bsk, 'q0'>,
+                             h(<'access-control-shdk-exchange', 'g'^(~bsk*~otk1)>)),
+                        quota
+           ) ▶₂ #i )
+      case Receiver_Issues_Token
+      by contradiction /* from formulas */
+    qed
+  qed
+next
+  case Sender_Sends_Application_Request_case_2
+  solve( !Registered( 'B', pac ) ▶₁ #i )
+    case Setup
+    solve( ActiveToken( 'A', 'B', k, t, 'g'^~bsk,
+                        senc(<'ACT', ~token, 'g'^~bsk, 'q0'>,
+                             h(<'access-control-shdk-exchange', 'g'^(~bsk*~otk2)>)),
+                        quota
+           ) ▶₂ #i )
+      case Receiver_Issues_Token
+      by contradiction /* from formulas */
+    qed
+  qed
+qed
+
+lemma sender_uses_at_most_one_distinct_OTK:
+  all-traces
+  "∀ a s k1 k2 t1 t2 p1 p2 #i #j.
+    ((RequestAccepted( a, s, k1, t1, p1 ) @ #i) ∧
+     (RequestAccepted( a, s, k2, t2, p2 ) @ #j)) ⇒
+    (k1 = k2)"
+/*
+guarded formula characterizing all counter-examples:
+"∃ a s k1 k2 t1 t2 p1 p2 #i #j.
+  (RequestAccepted( a, s, k1, t1, p1 ) @ #i) ∧
+  (RequestAccepted( a, s, k2, t2, p2 ) @ #j)
+ ∧
+  ¬(k1 = k2)"
+*/
+simplify
+solve( TLSApplicationRequest( s, a, encrypted ) ▶₀ #i )
+  case Sender_Sends_Application_Request_case_1
+  solve( !Registered( 'B', p1 ) ▶₁ #i )
+    case Setup
+    solve( ActiveToken( 'A', 'B', k1, t1, 'g'^~bsk,
+                        senc(<'ACT', ~token, 'g'^~bsk, 'q0'>,
+                             h(<'access-control-shdk-exchange', 'g'^(~bsk*~otk1)>)),
+                        quota
+           ) ▶₂ #i )
+      case Receiver_Issues_Token
+      by solve( !PositiveACTQuota( 'q0' ) ▶₃ #i )
+    qed
+  qed
+next
+  case Sender_Sends_Application_Request_case_2
+  solve( !Registered( 'B', p1 ) ▶₁ #i )
+    case Setup
+    solve( ActiveToken( 'A', 'B', k1, t1, 'g'^~bsk,
+                        senc(<'ACT', ~token, 'g'^~bsk, 'q0'>,
+                             h(<'access-control-shdk-exchange', 'g'^(~bsk*~otk2)>)),
+                        quota
+           ) ▶₂ #i )
+      case Receiver_Issues_Token
+      by solve( !PositiveACTQuota( 'q0' ) ▶₃ #i )
+    qed
+  qed
+qed
+
+lemma accepted_application_has_positive_ACT_quota:
+  all-traces
+  "∀ a s k t pac #i.
+    (RequestAccepted( a, s, k, t, pac ) @ #i) ⇒
+    (AcceptedACTQuota( a, s, k, t, pac, 'q50', 'q49' ) @ #i)"
+/*
+guarded formula characterizing all counter-examples:
+"∃ a s k t pac #i.
+  (RequestAccepted( a, s, k, t, pac ) @ #i)
+ ∧
+  ¬(AcceptedACTQuota( a, s, k, t, pac, 'q50', 'q49' ) @ #i)"
+*/
+simplify
+solve( TLSApplicationRequest( s, a, encrypted ) ▶₀ #i )
+  case Sender_Sends_Application_Request_case_1
+  solve( !Registered( 'B', pac ) ▶₁ #i )
+    case Setup
+    solve( ActiveToken( 'A', 'B', k, t, 'g'^~bsk,
+                        senc(<'ACT', ~token, 'g'^~bsk, 'q0'>,
+                             h(<'access-control-shdk-exchange', 'g'^(~bsk*~otk1)>)),
+                        quota
+           ) ▶₂ #i )
+      case Receiver_Issues_Token
+      by solve( !PositiveACTQuota( 'q0' ) ▶₃ #i )
+    qed
+  qed
+next
+  case Sender_Sends_Application_Request_case_2
+  solve( !Registered( 'B', pac ) ▶₁ #i )
+    case Setup
+    solve( ActiveToken( 'A', 'B', k, t, 'g'^~bsk,
+                        senc(<'ACT', ~token, 'g'^~bsk, 'q0'>,
+                             h(<'access-control-shdk-exchange', 'g'^(~bsk*~otk2)>)),
+                        quota
+           ) ▶₂ #i )
+      case Receiver_Issues_Token
+      by solve( !PositiveACTQuota( 'q0' ) ▶₃ #i )
+    qed
+  qed
+qed
+
+lemma accepted_application_has_backend_execution:
+  all-traces
+  "∀ a s k t pac #i.
+    (RequestAccepted( a, s, k, t, pac ) @ #i) ⇒
+    (BackendExecuted( a, s, k, t, pac ) @ #i)"
+/*
+guarded formula characterizing all counter-examples:
+"∃ a s k t pac #i.
+  (RequestAccepted( a, s, k, t, pac ) @ #i)
+ ∧
+  ¬(BackendExecuted( a, s, k, t, pac ) @ #i)"
+*/
+simplify
+by contradiction /* from formulas */
+
+lemma backend_requires_matching_token_decryption:
+  all-traces
+  "∀ a s k t pac #i.
+    (BackendExecuted( a, s, k, t, pac ) @ #i) ⇒
+    (∃ #j #l.
+      (((ReceiverTokenIssued( a, s, k, t, pac ) @ #j) ∧
+        (ClientDecryptedToken( a, s, k, t, pac ) @ #l)) ∧
+       (#j < #l)) ∧
+      (#l < #i))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ a s k t pac #i.
+  (BackendExecuted( a, s, k, t, pac ) @ #i)
+ ∧
+  ∀ #j #l.
+   (ReceiverTokenIssued( a, s, k, t, pac ) @ #j) ∧
+   (ClientDecryptedToken( a, s, k, t, pac ) @ #l)
+  ⇒
+   ((¬(#j < #l)) ∨ (¬(#l < #i)))"
+*/
+simplify
+solve( TLSApplicationRequest( s, a, encrypted ) ▶₀ #i )
+  case Sender_Sends_Application_Request_case_1
+  solve( !Registered( 'B', pac ) ▶₁ #i )
+    case Setup
+    solve( ActiveToken( 'A', 'B', k, t, 'g'^~bsk,
+                        senc(<'ACT', ~token, 'g'^~bsk, 'q0'>,
+                             h(<'access-control-shdk-exchange', 'g'^(~bsk*~otk1)>)),
+                        quota
+           ) ▶₂ #i )
+      case Receiver_Issues_Token
+      by contradiction /* from formulas */
+    qed
+  qed
+next
+  case Sender_Sends_Application_Request_case_2
+  solve( !Registered( 'B', pac ) ▶₁ #i )
+    case Setup
+    solve( ActiveToken( 'A', 'B', k, t, 'g'^~bsk,
+                        senc(<'ACT', ~token, 'g'^~bsk, 'q0'>,
+                             h(<'access-control-shdk-exchange', 'g'^(~bsk*~otk2)>)),
+                        quota
+           ) ▶₂ #i )
+      case Receiver_Issues_Token
+      by contradiction /* from formulas */
+    qed
+  qed
+qed
+
+lemma zero_budget_C_never_issued:
+  all-traces "∀ k #i. (ProviderIssue( 'A', 'C', k ) @ #i) ⇒ (⊥)"
+/*
+guarded formula characterizing all counter-examples:
+"∃ k #i. (ProviderIssue( 'A', 'C', k ) @ #i)"
+*/
+simplify
+solve( !SigningKey( issuer ) ▶₁ #i )
+  case Setup
+  solve( TLSAccessRequest( 'C', 'Provider', 'A', request ) ▶₂ #i )
+    case Sender_Requests_Access
+    solve( !Registered( 'C', pac ) ▶₃ #i )
+      case Setup
+      solve( !ProviderAllows( 'A', 'C' ) ▶₄ #i )
+        case Initialize_C_Policy
+        by solve( !PositiveProviderBudget( 'A', 'C' ) ▶₅ #i )
+      qed
+    qed
+  qed
+qed
+
+lemma zero_budget_C_uses_zero_OTKs:
+  all-traces
+  "∀ k t pac #i. (RequestAccepted( 'A', 'C', k, t, pac ) @ #i) ⇒ (⊥)"
+/*
+guarded formula characterizing all counter-examples:
+"∃ k t pac #i. (RequestAccepted( 'A', 'C', k, t, pac ) @ #i)"
+*/
+simplify
+by solve( TLSApplicationRequest( 'C', 'A', encrypted ) ▶₀ #i )
+
+lemma zero_budget_C_first_request_without_issue:
+  exists-trace
+  "∃ k t pac #deny #ib #f #r #ti #dec #accepted.
+    (((((((((((((((ProviderRejectExhausted( 'A', 'C' ) @ #deny) ∧
+                  (ProviderHTTPStatus( 'A', 'C', '403', 'initial_zero_budget' ) @ #deny)) ∧
+                 (ProviderIssue( 'A', 'B', k ) @ #ib)) ∧
+                (ForwardOTK( 'A', 'B', 'C', k ) @ #f)) ∧
+               (ForwardReceived( 'A', 'B', 'C', k ) @ #r)) ∧
+              (ReceiverTokenIssued( 'A', 'C', k, t, pac ) @ #ti)) ∧
+             (ClientDecryptedToken( 'A', 'C', k, t, pac ) @ #dec)) ∧
+            (RequestAccepted( 'A', 'C', k, t, pac ) @ #accepted)) ∧
+           (#deny < #ib)) ∧
+          (#ib < #f)) ∧
+         (#f < #r)) ∧
+        (#r < #ti)) ∧
+       (#ti < #dec)) ∧
+      (#dec < #accepted)) ∧
+     (¬(∃ kc #ic. ProviderIssue( 'A', 'C', kc ) @ #ic))) ∧
+    (¬(∃ k0 t0 pac0 #earlier.
+        (RequestAccepted( 'A', 'C', k0, t0, pac0 ) @ #earlier) ∧
+        (#earlier < #accepted)))"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ k t pac #deny #ib #f #r #ti #dec #accepted.
+  (ProviderRejectExhausted( 'A', 'C' ) @ #deny) ∧
+  (ProviderHTTPStatus( 'A', 'C', '403', 'initial_zero_budget' ) @ #deny) ∧
+  (ProviderIssue( 'A', 'B', k ) @ #ib) ∧
+  (ForwardOTK( 'A', 'B', 'C', k ) @ #f) ∧
+  (ForwardReceived( 'A', 'B', 'C', k ) @ #r) ∧
+  (ReceiverTokenIssued( 'A', 'C', k, t, pac ) @ #ti) ∧
+  (ClientDecryptedToken( 'A', 'C', k, t, pac ) @ #dec) ∧
+  (RequestAccepted( 'A', 'C', k, t, pac ) @ #accepted)
+ ∧
+  (#deny < #ib) ∧
+  (#ib < #f) ∧
+  (#f < #r) ∧
+  (#r < #ti) ∧
+  (#ti < #dec) ∧
+  (#dec < #accepted) ∧
+  (∀ kc #ic. (ProviderIssue( 'A', 'C', kc ) @ #ic) ⇒ ⊥) ∧
+  (∀ k0 t0 pac0 #earlier.
+    (RequestAccepted( 'A', 'C', k0, t0, pac0 ) @ #earlier)
+   ⇒
+    ¬(#earlier < #accepted))"
+*/
+simplify
+solve( !SigningKey( issuer ) ▶₁ #ib )
+  case Setup
+  solve( TLSAccessRequest( 'B', 'Provider', 'A', request ) ▶₂ #ib )
+    case Sender_Requests_Access
+    solve( !Registered( 'B', pac.1 ) ▶₃ #ib )
+      case Setup
+      solve( !ProviderAllows( 'A', 'B' ) ▶₄ #ib )
+        case Setup
+        solve( !PositiveProviderBudget( 'A', 'B' ) ▶₅ #ib )
+          case Setup
+          solve( ProviderCredit( 'A', 'B' ) ▶₆ #ib )
+            case Setup
+            solve( ProviderUnusedOTK( 'A', k ) ▶₇ #ib )
+              case Setup_case_1
+              solve( !HeldOTK( 'B', 'A', 'g'^~otk1, grant ) ▶₀ #f )
+                case Sender_Receives_OTK
+                solve( ForwardPermit( 'B', 'A', 'g'^~otk1 ) ▶₁ #f )
+                  case Sender_Receives_OTK
+                  solve( ForwardDelivery( 'B', 'C', 'A', 'g'^~otk1, grant ) ▶₀ #r )
+                    case B_Forwards_OTK_To_C
+                    solve( !Client( 'C', sk.1 ) ▶₁ #r )
+                      case Setup
+                      by solve( TLSTokenRequest( 'C', 'A', sid.1, 'g'^~otk1, pac,
+                                                 <
+                                                  <'SAGA_OTK_grant_v1', gid.1, 'C', pac, 'A', 'pacA', 
+                                                   h('g'^~otk1)>, 
+                                                  sign(<'SAGA_OTK_grant_v1', gid.1, 'C', pac, 'A', 'pacA', 
+                                                        h('g'^~otk1)>,
+                                                       x)
+                                                 >
+                                ) ▶₀ #ti )
+                    qed
+                  qed
+                qed
+              qed
+            next
+              case Setup_case_2
+              solve( !HeldOTK( 'B', 'A', 'g'^~otk2, grant ) ▶₀ #f )
+                case Sender_Receives_OTK
+                solve( ForwardPermit( 'B', 'A', 'g'^~otk2 ) ▶₁ #f )
+                  case Sender_Receives_OTK
+                  solve( ForwardDelivery( 'B', 'C', 'A', 'g'^~otk2, grant ) ▶₀ #r )
+                    case B_Forwards_OTK_To_C
+                    solve( !Client( 'C', sk.1 ) ▶₁ #r )
+                      case Setup
+                      by solve( TLSTokenRequest( 'C', 'A', sid.1, 'g'^~otk2, pac,
+                                                 <
+                                                  <'SAGA_OTK_grant_v1', gid.1, 'C', pac, 'A', 'pacA', 
+                                                   h('g'^~otk2)>, 
+                                                  sign(<'SAGA_OTK_grant_v1', gid.1, 'C', pac, 'A', 'pacA', 
+                                                        h('g'^~otk2)>,
+                                                       x)
+                                                 >
+                                ) ▶₀ #ti )
+                    qed
+                  qed
+                qed
+              qed
+            qed
+          qed
+        qed
+      qed
+    qed
+  qed
+qed
+
+lemma zero_ACT_quota_C_token_decrypted_and_application_rejected:
+  exists-trace
+  "∃ k t pac #issued #dec #rejected.
+    (((((ReceiverTokenIssued( 'A', 'C', k, t, pac ) @ #issued) ∧
+        (ACTInitialQuota( 'A', 'C', k, t, pac, 'q0' ) @ #issued)) ∧
+       (ClientDecryptedToken( 'A', 'C', k, t, pac ) @ #dec)) ∧
+      (ApplicationRejectedZeroACTQuota( 'A', 'C', k, t, pac ) @ #rejected)) ∧
+     (#issued < #dec)) ∧
+    (#dec < #rejected)"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ k t pac #issued #dec #rejected.
+  (ReceiverTokenIssued( 'A', 'C', k, t, pac ) @ #issued) ∧
+  (ACTInitialQuota( 'A', 'C', k, t, pac, 'q0' ) @ #issued) ∧
+  (ClientDecryptedToken( 'A', 'C', k, t, pac ) @ #dec) ∧
+  (ApplicationRejectedZeroACTQuota( 'A', 'C', k, t, pac ) @ #rejected)
+ ∧
+  (#issued < #dec) ∧ (#dec < #rejected)"
+*/
+simplify
+by solve( TLSTokenRequest( 'C', 'A', sid, k, pac,
+                           <<'SAGA_OTK_grant_v1', gid, 'C', pac, 'A', 'pacA', h(k)>, 
+                            sign(<'SAGA_OTK_grant_v1', gid, 'C', pac, 'A', 'pacA', h(k)>, x)>
+          ) ▶₀ #issued )
+
+lemma zero_ACT_quota_prevents_backend_execution:
+  all-traces
+  "∀ a s k t pac #i. (BackendExecuted( a, s, k, t, pac ) @ #i) ⇒ (⊥)"
+/*
+guarded formula characterizing all counter-examples:
+"∃ a s k t pac #i. (BackendExecuted( a, s, k, t, pac ) @ #i)"
+*/
+simplify
+solve( TLSApplicationRequest( s, a, encrypted ) ▶₀ #i )
+  case Sender_Sends_Application_Request_case_1
+  solve( !Registered( 'B', pac ) ▶₁ #i )
+    case Setup
+    solve( ActiveToken( 'A', 'B', k, t, 'g'^~bsk,
+                        senc(<'ACT', ~token, 'g'^~bsk, 'q0'>,
+                             h(<'access-control-shdk-exchange', 'g'^(~bsk*~otk1)>)),
+                        quota
+           ) ▶₂ #i )
+      case Receiver_Issues_Token
+      by solve( !PositiveACTQuota( 'q0' ) ▶₃ #i )
+    qed
+  qed
+next
+  case Sender_Sends_Application_Request_case_2
+  solve( !Registered( 'B', pac ) ▶₁ #i )
+    case Setup
+    solve( ActiveToken( 'A', 'B', k, t, 'g'^~bsk,
+                        senc(<'ACT', ~token, 'g'^~bsk, 'q0'>,
+                             h(<'access-control-shdk-exchange', 'g'^(~bsk*~otk2)>)),
+                        quota
+           ) ▶₂ #i )
+      case Receiver_Issues_Token
+      by solve( !PositiveACTQuota( 'q0' ) ▶₃ #i )
+    qed
+  qed
+qed
+
+lemma issued_ACT_requires_bound_grant:
+  all-traces
+  "∀ a s k t p #i.
+    (ReceiverTokenIssued( a, s, k, t, p ) @ #i) ⇒
+    (∃ g #j.
+      ((GrantVerified( a, s, p, k, g ) @ #i) ∧
+       (GrantSigned( a, s, p, k, g ) @ #j)) ∧
+      (#j < #i))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ a s k t p #i.
+  (ReceiverTokenIssued( a, s, k, t, p ) @ #i)
+ ∧
+  ∀ g #j.
+   (GrantVerified( a, s, p, k, g ) @ #i) ∧
+   (GrantSigned( a, s, p, k, g ) @ #j)
+  ⇒
+   ¬(#j < #i)"
+*/
+simplify
+solve( TLSTokenRequest( s, a, sid, k, p,
+                        <<'SAGA_OTK_grant_v1', gid, s, p, a, 'pacA', h(k)>, 
+                         sign(<'SAGA_OTK_grant_v1', gid, s, p, a, 'pacA', h(k)>, x)>
+       ) ▶₀ #i )
+  case Sender_Requests_Token_case_1
+  by contradiction /* from formulas */
+next
+  case Sender_Requests_Token_case_2
+  by contradiction /* from formulas */
+qed
+
+lemma rejection_preserves_legitimate_use:
+  exists-trace
+  "∃ k t p #i #j #l.
+    ((((ForwardReceived( 'A', 'B', 'C', k ) @ #i) ∧
+       (WrongGranteeRejected( 'A', 'C', k ) @ #j)) ∧
+      (RequestAccepted( 'A', 'B', k, t, p ) @ #l)) ∧
+     (#i < #j)) ∧
+    (#j < #l)"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ k t p #i #j #l.
+  (ForwardReceived( 'A', 'B', 'C', k ) @ #i) ∧
+  (WrongGranteeRejected( 'A', 'C', k ) @ #j) ∧
+  (RequestAccepted( 'A', 'B', k, t, p ) @ #l)
+ ∧
+  (#i < #j) ∧ (#j < #l)"
+*/
+simplify
+solve( ForwardDelivery( 'B', 'C', 'A', k, grant ) ▶₀ #i )
+  case B_Forwards_OTK_To_C_case_1
+  solve( !Client( 'C', sk ) ▶₁ #i )
+    case Setup
+    solve( TLSTokenRequest( 'C', 'A', sid, 'g'^~otk1, pac,
+                            <<'SAGA_OTK_grant_v1', gid.1, 'B', other, 'A', 'pacA', h('g'^~otk1)>, sig
+                            >
+           ) ▶₀ #j )
+      case Sender_Requests_Token
+      solve( !Registered( 'C', 'g'^~csk ) ▶₁ #j )
+        case Setup
+        by solve( !LocalAllows( 'A', 'C' ) ▶₂ #j )
+      qed
+    qed
+  qed
+next
+  case B_Forwards_OTK_To_C_case_2
+  solve( !Client( 'C', sk ) ▶₁ #i )
+    case Setup
+    solve( TLSTokenRequest( 'C', 'A', sid, 'g'^~otk2, pac,
+                            <<'SAGA_OTK_grant_v1', gid.1, 'B', other, 'A', 'pacA', h('g'^~otk2)>, sig
+                            >
+           ) ▶₀ #j )
+      case Sender_Requests_Token
+      solve( !Registered( 'C', 'g'^~csk ) ▶₁ #j )
+        case Setup
+        by solve( !LocalAllows( 'A', 'C' ) ▶₂ #j )
+      qed
+    qed
+  qed
+qed
+
+lemma zero_ACT_quota_B_rejected:
+  exists-trace
+  "∃ k t p #i #j.
+    ((ClientDecryptedToken( 'A', 'B', k, t, p ) @ #i) ∧
+     (ApplicationRejectedZeroACTQuota( 'A', 'B', k, t, p ) @ #j)) ∧
+    (#i < #j)"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ k t p #i #j.
+  (ClientDecryptedToken( 'A', 'B', k, t, p ) @ #i) ∧
+  (ApplicationRejectedZeroACTQuota( 'A', 'B', k, t, p ) @ #j)
+ ∧
+  #i < #j"
+*/
+simplify
+solve( WaitingForToken( 'A', 'B', sid, k, sk ) ▶₀ #i )
+  case Sender_Requests_Token_case_1
+  solve( TLSTokenResponse( 'A', 'B', ~sid,
+                           senc(<'ACT', t, 'g'^~bsk, quota>,
+                                h(<'access-control-shdk-exchange', 'g'^(~bsk*~otk1)>))
+         ) ▶₁ #i )
+    case Receiver_Issues_Token
+    solve( TLSApplicationRequest( 'B', 'A', encrypted ) ▶₀ #j )
+      case Sender_Sends_Application_Request
+      solve( !Registered( 'B', 'g'^~bsk ) ▶₁ #j )
+        case Setup
+        solve( ActiveToken( 'A', 'B', 'g'^~otk1, ~token, 'g'^~bsk,
+                            senc(<'ACT', ~token, 'g'^~bsk, 'q0'>,
+                                 h(<'access-control-shdk-exchange', 'g'^(~bsk*~otk1)>)),
+                            'q0'
+               ) ▶₂ #j )
+          case Receiver_Issues_Token
+          SOLVED // trace found
+        qed
+      qed
+    qed
+  qed
+qed
+
+lemma no_local_denial_issues_ACT:
+  all-traces
+  "∀ k t p #i. (ReceiverTokenIssued( 'A', 'C', k, t, p ) @ #i) ⇒ (⊥)"
+/*
+guarded formula characterizing all counter-examples:
+"∃ k t p #i. (ReceiverTokenIssued( 'A', 'C', k, t, p ) @ #i)"
+*/
+simplify
+by solve( TLSTokenRequest( 'C', 'A', sid, k, p,
+                           <<'SAGA_OTK_grant_v1', gid, 'C', p, 'A', 'pacA', h(k)>, 
+                            sign(<'SAGA_OTK_grant_v1', gid, 'C', p, 'A', 'pacA', h(k)>, x)>
+          ) ▶₀ #i )
+
+lemma forwarded_request_rejected_by_policy:
+  exists-trace
+  "∃ k p #i #j.
+    ((ForwardReceived( 'A', 'B', 'C', k ) @ #i) ∧
+     (ReceiverRejectPolicy( 'A', 'C', k, p ) @ #j)) ∧
+    (#i < #j)"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ k p #i #j.
+  (ForwardReceived( 'A', 'B', 'C', k ) @ #i) ∧
+  (ReceiverRejectPolicy( 'A', 'C', k, p ) @ #j)
+ ∧
+  #i < #j"
+*/
+simplify
+solve( ForwardDelivery( 'B', 'C', 'A', k, grant ) ▶₀ #i )
+  case B_Forwards_OTK_To_C_case_1
+  solve( !Client( 'C', sk ) ▶₁ #i )
+    case Setup
+    solve( TLSTokenRequest( 'C', 'A', sid, 'g'^~otk1, p, grant ) ▶₀ #j )
+      case Sender_Requests_Token
+      solve( !Registered( 'C', 'g'^~csk ) ▶₁ #j )
+        case Setup
+        solve( !ExplicitlyDenied( 'A', 'C' ) ▶₂ #j )
+          case Initialize_C_Policy
+          SOLVED // trace found
+        qed
+      qed
+    qed
+  qed
+qed
+
+/* All wellformedness checks were successful. */
+
+/*
+Generated from:
+Tamarin version 1.12.0
+Maude version 3.5.1
+Git revision: UNKNOWN, branch: UNKNOWN
+Compiled at: 2026-03-08 10:05:47.616272992 UTC
+*/
+
+end

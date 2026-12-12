@@ -1,0 +1,7 @@
+{"seq": 1, "stage": "prefix", "worker": "MainThread", "calls": 49, "remaining": 1}
+{"seq": 2, "stage": "admission_entry", "worker": "c0"}
+{"seq": 3, "stage": "admission_return", "worker": "c0", "admitted": true}
+{"seq": 4, "stage": "completed", "worker": "c0", "responses": 1}
+{"seq": 5, "stage": "completed", "worker": "c1", "responses": 0}
+{"seq": 6, "stage": "completed", "worker": "c2", "responses": 0}
+{"seq": 7, "stage": "completed", "worker": "c3", "responses": 0}

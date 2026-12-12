@@ -1,0 +1,3 @@
+"otk/grants.spthy" (line 105, column 3):
+unexpected "-"
+expecting "heuristic", "tactic", "builtins", "options", "functions", "function", "equations", "macros", "restriction", "axiom", "test", "lemma", "rule", letter, top-level process, "let", "equivLemma", "diffEquivLemma", predicate block, export block, "#ifdef", "#define", "#include" or "#endif"

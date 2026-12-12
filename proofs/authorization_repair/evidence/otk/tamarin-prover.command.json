@@ -1,0 +1,9 @@
+{
+  "argv": [
+    "tamarin-prover",
+    "--version"
+  ],
+  "exit_code": 0,
+  "timeout": false,
+  "elapsed_s": 0.23
+}

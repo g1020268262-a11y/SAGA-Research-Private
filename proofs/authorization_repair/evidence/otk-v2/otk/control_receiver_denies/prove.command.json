@@ -1,0 +1,20 @@
+{
+  "argv": [
+    "tamarin-prover",
+    "-DZERO_BUDGET",
+    "-DDENY_C",
+    "--quit-on-warning",
+    "--derivcheck-timeout=120",
+    "--prove",
+    "--output=evidence/otk-v2/otk/control_receiver_denies/proof.spthy",
+    "--output-json=evidence/otk-v2/otk/control_receiver_denies/traces.json",
+    "--output-dot=evidence/otk-v2/otk/control_receiver_denies/traces.dot",
+    "otk/grants.spthy",
+    "+RTS",
+    "-N2",
+    "-RTS"
+  ],
+  "exit_code": 0,
+  "timeout": false,
+  "elapsed_s": 66.462
+}

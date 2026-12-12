@@ -1,0 +1,18 @@
+{
+  "connections": 2,
+  "mode": "parallel",
+  "repeat": 2,
+  "errors": [],
+  "passed": true,
+  "initial": 50,
+  "prefix_calls": 49,
+  "prefix_remaining": 1,
+  "prefix_responses": 49,
+  "backend_calls": 50,
+  "final": 0,
+  "workers_completed": 2,
+  "live_workers": 0,
+  "admitted_after_prefix": 1,
+  "responses_after_prefix": 1,
+  "admission_arrivals": 2
+}

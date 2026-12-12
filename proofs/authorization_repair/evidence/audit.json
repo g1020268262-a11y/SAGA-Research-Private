@@ -1,0 +1,205 @@
+{
+  "acp": {
+    "totals": {
+      "paired": 64,
+      "changed": 10,
+      "exists-trace_verified": 25,
+      "all-traces_verified": 72,
+      "exists-trace_falsified": 31
+    },
+    "cases": {
+      "da": {
+        "queries": 16,
+        "witnesses": [
+          "evaluation_reachable",
+          "provider_rejection_reachable"
+        ]
+      },
+      "reverse": {
+        "queries": 16,
+        "witnesses": [
+          "evaluation_reachable",
+          "provider_rejection_reachable"
+        ]
+      },
+      "aa": {
+        "queries": 16,
+        "witnesses": [
+          "evaluation_reachable",
+          "receiver_evaluation_reachable",
+          "provider_release_reachable",
+          "token_issue_reachable",
+          "chat_accept_reachable"
+        ]
+      },
+      "dd": {
+        "queries": 16,
+        "witnesses": [
+          "evaluation_reachable",
+          "provider_rejection_reachable"
+        ]
+      },
+      "tie": {
+        "queries": 16,
+        "witnesses": [
+          "evaluation_reachable",
+          "provider_rejection_reachable"
+        ]
+      },
+      "unmatched": {
+        "queries": 16,
+        "witnesses": [
+          "evaluation_reachable",
+          "provider_rejection_reachable"
+        ]
+      },
+      "specific_allow": {
+        "queries": 16,
+        "witnesses": [
+          "evaluation_reachable",
+          "receiver_evaluation_reachable",
+          "provider_release_reachable",
+          "token_issue_reachable",
+          "chat_accept_reachable"
+        ]
+      },
+      "allow_reverse": {
+        "queries": 16,
+        "witnesses": [
+          "evaluation_reachable",
+          "receiver_evaluation_reachable",
+          "provider_release_reachable",
+          "token_issue_reachable",
+          "chat_accept_reachable"
+        ]
+      }
+    }
+  },
+  "otk": {
+    "totals": {
+      "paired": 121,
+      "changed": 7,
+      "exists-trace_verified": 17,
+      "exists-trace_falsified": 28,
+      "all-traces_verified": 105
+    },
+    "cases": {
+      "scenario_A_budget1": {
+        "queries": 15,
+        "witnesses": [
+          "normal_B_completes",
+          "normal_C_completes",
+          "rejection_preserves_legitimate_use"
+        ]
+      },
+      "scenario_B_budget0": {
+        "queries": 20,
+        "witnesses": [
+          "normal_B_completes",
+          "forwarded_request_rejected_by_policy"
+        ]
+      },
+      "control_no_forward": {
+        "queries": 19,
+        "witnesses": [
+          "normal_B_completes"
+        ]
+      },
+      "control_receiver_denies": {
+        "queries": 20,
+        "witnesses": [
+          "normal_B_completes",
+          "forwarded_request_rejected_by_policy"
+        ]
+      },
+      "control_ACT_quota0": {
+        "queries": 23,
+        "witnesses": [
+          "zero_ACT_quota_B_rejected",
+          "forwarded_request_rejected_by_policy"
+        ]
+      },
+      "control_no_forward_budget1": {
+        "queries": 15,
+        "witnesses": [
+          "normal_B_completes",
+          "normal_C_completes"
+        ]
+      },
+      "control_both_deny_budget1": {
+        "queries": 17,
+        "witnesses": [
+          "normal_B_completes",
+          "negative_budget_rejected_before_credit"
+        ]
+      },
+      "control_both_deny_budget0": {
+        "queries": 21,
+        "witnesses": [
+          "normal_B_completes",
+          "negative_budget_rejected_before_credit",
+          "forwarded_request_rejected_by_policy"
+        ]
+      }
+    }
+  },
+  "tlc": {
+    "concurrent_race": [
+      "complete"
+    ],
+    "contended_witness": [
+      "NoContendedAdmission"
+    ],
+    "mixed_structure": [
+      "complete"
+    ],
+    "normal_single": [
+      "complete"
+    ],
+    "normal_witness": [
+      "NoCompletedExchange"
+    ],
+    "request_abort": [
+      "QuiescentAgreement"
+    ],
+    "request_abort_after_progress": [
+      "QuiescentAgreementAfterProgress"
+    ],
+    "request_abort_consumption": [
+      "NoUnadmittedConsumption"
+    ],
+    "response_abort": [
+      "complete"
+    ],
+    "response_abort_witness": [
+      "NoResponseAbort"
+    ],
+    "send_error": [
+      "complete"
+    ],
+    "send_error_witness": [
+      "NoSendError"
+    ]
+  },
+  "e4": {
+    "n2-1-parallel": 50,
+    "n2-1-serial": 50,
+    "n2-2-parallel": 50,
+    "n2-2-serial": 50,
+    "n2-3-parallel": 50,
+    "n2-3-serial": 50,
+    "n4-1-parallel": 50,
+    "n4-1-serial": 50,
+    "n4-2-parallel": 50,
+    "n4-2-serial": 50,
+    "n4-3-parallel": 50,
+    "n4-3-serial": 50,
+    "n8-1-parallel": 50,
+    "n8-1-serial": 50,
+    "n8-2-parallel": 50,
+    "n8-2-serial": 50,
+    "n8-3-parallel": 50,
+    "n8-3-serial": 50
+  },
+  "native_passes": 19
+}

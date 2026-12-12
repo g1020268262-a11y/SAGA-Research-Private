@@ -1,0 +1,31 @@
+
+==============================================================================
+summary of summaries:
+
+analyzed: otk/grants.spthy
+
+  output:          evidence/otk-v2/otk/scenario_B_budget0/proof.spthy
+  processing time: 65.08s
+  
+  normal_B_completes (exists-trace): verified (16 steps)
+  normal_C_completes (exists-trace): falsified - no trace found (6 steps)
+  transfer_after_C_exhaustion_completes (exists-trace): falsified - no trace found (6 steps)
+  provider_per_sender_issuance_limit (all-traces): verified (50 steps)
+  provider_issues_each_OTK_once (all-traces): verified (62 steps)
+  receiver_consumes_each_OTK_once (all-traces): verified (52 steps)
+  accepted_request_has_matching_token_and_decryption (all-traces): verified (8 steps)
+  long_term_keys_not_disclosed (all-traces): verified (4 steps)
+  successful_use_requires_issue_to_same_sender (all-traces): verified (8 steps)
+  sender_uses_at_most_one_distinct_OTK (all-traces): verified (14 steps)
+  accepted_application_has_positive_ACT_quota (all-traces): verified (12 steps)
+  accepted_application_has_backend_execution (all-traces): verified (2 steps)
+  backend_requires_matching_token_decryption (all-traces): verified (8 steps)
+  zero_budget_C_never_issued (all-traces): verified (6 steps)
+  zero_budget_C_uses_zero_OTKs (all-traces): verified (2 steps)
+  zero_budget_C_first_request_without_issue (exists-trace): falsified - no trace found (18 steps)
+  issued_ACT_requires_bound_grant (all-traces): verified (4 steps)
+  rejection_preserves_legitimate_use (exists-trace): falsified - no trace found (10 steps)
+  no_local_denial_issues_ACT (all-traces): verified (2 steps)
+  forwarded_request_rejected_by_policy (exists-trace): verified (7 steps)
+
+==============================================================================

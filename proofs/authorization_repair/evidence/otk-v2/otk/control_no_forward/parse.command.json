@@ -1,0 +1,17 @@
+{
+  "argv": [
+    "tamarin-prover",
+    "-DZERO_BUDGET",
+    "-DNO_FORWARD",
+    "--quit-on-warning",
+    "--derivcheck-timeout=120",
+    "--parse-only",
+    "otk/grants.spthy",
+    "+RTS",
+    "-N2",
+    "-RTS"
+  ],
+  "exit_code": 0,
+  "timeout": false,
+  "elapsed_s": 0.186
+}

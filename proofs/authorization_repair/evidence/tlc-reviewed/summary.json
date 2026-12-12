@@ -1,0 +1,382 @@
+{
+  "started": "2026-12-12T11:01:58.192721+00:00",
+  "python": "3.12.7",
+  "java_sha256": "82051fdab26319d77d20cc0065045d05ec00b3e3d05f44935d7c06b96b621d55",
+  "jar_sha256": "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88",
+  "model_sha256": "f9969f1e91086e5e92e17546ae8ff908cf47f73e3b9dc3c10201be64588ba6ca",
+  "cases": {
+    "concurrent_race": {
+      "argv": [
+        "<java>",
+        "-XX:+UseParallelGC",
+        "-Xmx512m",
+        "-Dfile.encoding=UTF-8",
+        "-cp",
+        "<tla2tools.jar>",
+        "tlc2.TLC",
+        "-workers",
+        "1",
+        "-fp",
+        "0",
+        "-config",
+        "configs\\concurrent_race.cfg",
+        "-metadir",
+        "<temporary-states>",
+        "SagaQuotaRepair.tla"
+      ],
+      "exit_code": 0,
+      "timeout": false,
+      "config_sha256": "ff688e16fc919b473146e4af665b22fa0d866d869a86b7c6d26034b6ae91d93e",
+      "expected_violation": null,
+      "observed_violations": [],
+      "exhaustive": true,
+      "distinct_states": 279,
+      "matched": true
+    },
+    "contended_witness": {
+      "argv": [
+        "<java>",
+        "-XX:+UseParallelGC",
+        "-Xmx512m",
+        "-Dfile.encoding=UTF-8",
+        "-cp",
+        "<tla2tools.jar>",
+        "tlc2.TLC",
+        "-workers",
+        "1",
+        "-fp",
+        "0",
+        "-config",
+        "configs\\contended_witness.cfg",
+        "-metadir",
+        "<temporary-states>",
+        "SagaQuotaRepair.tla"
+      ],
+      "exit_code": 12,
+      "timeout": false,
+      "config_sha256": "23468d917d554eda533028fced9b4c835f3a36d69b685306a38aea7bcd7b87b6",
+      "expected_violation": "NoContendedAdmission",
+      "observed_violations": [
+        "NoContendedAdmission"
+      ],
+      "exhaustive": false,
+      "distinct_states": 162,
+      "matched": true
+    },
+    "mixed_structure": {
+      "argv": [
+        "<java>",
+        "-XX:+UseParallelGC",
+        "-Xmx512m",
+        "-Dfile.encoding=UTF-8",
+        "-cp",
+        "<tla2tools.jar>",
+        "tlc2.TLC",
+        "-workers",
+        "1",
+        "-fp",
+        "0",
+        "-config",
+        "configs\\mixed_structure.cfg",
+        "-metadir",
+        "<temporary-states>",
+        "SagaQuotaRepair.tla"
+      ],
+      "exit_code": 0,
+      "timeout": false,
+      "config_sha256": "e15a6eba1c510d0d75590d6dd7ae334c9cadd90a2544941c4e7471e10f14ded0",
+      "expected_violation": null,
+      "observed_violations": [],
+      "exhaustive": true,
+      "distinct_states": 2260,
+      "matched": true
+    },
+    "normal_single": {
+      "argv": [
+        "<java>",
+        "-XX:+UseParallelGC",
+        "-Xmx512m",
+        "-Dfile.encoding=UTF-8",
+        "-cp",
+        "<tla2tools.jar>",
+        "tlc2.TLC",
+        "-workers",
+        "1",
+        "-fp",
+        "0",
+        "-config",
+        "configs\\normal_single.cfg",
+        "-metadir",
+        "<temporary-states>",
+        "SagaQuotaRepair.tla"
+      ],
+      "exit_code": 0,
+      "timeout": false,
+      "config_sha256": "66d859e74c48279922cecc9fbe5d73d8f3e96806815a64b287dd733699b1a955",
+      "expected_violation": null,
+      "observed_violations": [],
+      "exhaustive": true,
+      "distinct_states": 28,
+      "matched": true
+    },
+    "normal_witness": {
+      "argv": [
+        "<java>",
+        "-XX:+UseParallelGC",
+        "-Xmx512m",
+        "-Dfile.encoding=UTF-8",
+        "-cp",
+        "<tla2tools.jar>",
+        "tlc2.TLC",
+        "-workers",
+        "1",
+        "-fp",
+        "0",
+        "-config",
+        "configs\\normal_witness.cfg",
+        "-metadir",
+        "<temporary-states>",
+        "SagaQuotaRepair.tla"
+      ],
+      "exit_code": 12,
+      "timeout": false,
+      "config_sha256": "6418041c65eec923b25c49a671d6325122bb86a2f896bd4e2f7050bd314eef9d",
+      "expected_violation": "NoCompletedExchange",
+      "observed_violations": [
+        "NoCompletedExchange"
+      ],
+      "exhaustive": false,
+      "distinct_states": 28,
+      "matched": true
+    },
+    "request_abort": {
+      "argv": [
+        "<java>",
+        "-XX:+UseParallelGC",
+        "-Xmx512m",
+        "-Dfile.encoding=UTF-8",
+        "-cp",
+        "<tla2tools.jar>",
+        "tlc2.TLC",
+        "-workers",
+        "1",
+        "-fp",
+        "0",
+        "-config",
+        "configs\\request_abort.cfg",
+        "-metadir",
+        "<temporary-states>",
+        "SagaQuotaRepair.tla"
+      ],
+      "exit_code": 12,
+      "timeout": false,
+      "config_sha256": "51a3a8ac73a0d24329fcffc83f4e3819b7f22b9b8d4b3072cff7a038b7be6ce0",
+      "expected_violation": "QuiescentAgreement",
+      "observed_violations": [
+        "QuiescentAgreement"
+      ],
+      "exhaustive": false,
+      "distinct_states": 17,
+      "matched": true
+    },
+    "request_abort_after_progress": {
+      "argv": [
+        "<java>",
+        "-XX:+UseParallelGC",
+        "-Xmx512m",
+        "-Dfile.encoding=UTF-8",
+        "-cp",
+        "<tla2tools.jar>",
+        "tlc2.TLC",
+        "-workers",
+        "1",
+        "-fp",
+        "0",
+        "-config",
+        "configs\\request_abort_after_progress.cfg",
+        "-metadir",
+        "<temporary-states>",
+        "SagaQuotaRepair.tla"
+      ],
+      "exit_code": 12,
+      "timeout": false,
+      "config_sha256": "70ebc3fbfe41db3de5dc6d91911cf2eb1be47c71af4ad86acc945d053380bda1",
+      "expected_violation": "QuiescentAgreementAfterProgress",
+      "observed_violations": [
+        "QuiescentAgreementAfterProgress"
+      ],
+      "exhaustive": false,
+      "distinct_states": 35,
+      "matched": true
+    },
+    "request_abort_consumption": {
+      "argv": [
+        "<java>",
+        "-XX:+UseParallelGC",
+        "-Xmx512m",
+        "-Dfile.encoding=UTF-8",
+        "-cp",
+        "<tla2tools.jar>",
+        "tlc2.TLC",
+        "-workers",
+        "1",
+        "-fp",
+        "0",
+        "-config",
+        "configs\\request_abort_consumption.cfg",
+        "-metadir",
+        "<temporary-states>",
+        "SagaQuotaRepair.tla"
+      ],
+      "exit_code": 12,
+      "timeout": false,
+      "config_sha256": "f29a8b287cbc45bd788fd7c39f35ca01cd92b8ca4cb97429d499270f79c8bb23",
+      "expected_violation": "NoUnadmittedConsumption",
+      "observed_violations": [
+        "NoUnadmittedConsumption"
+      ],
+      "exhaustive": false,
+      "distinct_states": 17,
+      "matched": true
+    },
+    "response_abort": {
+      "argv": [
+        "<java>",
+        "-XX:+UseParallelGC",
+        "-Xmx512m",
+        "-Dfile.encoding=UTF-8",
+        "-cp",
+        "<tla2tools.jar>",
+        "tlc2.TLC",
+        "-workers",
+        "1",
+        "-fp",
+        "0",
+        "-config",
+        "configs\\response_abort.cfg",
+        "-metadir",
+        "<temporary-states>",
+        "SagaQuotaRepair.tla"
+      ],
+      "exit_code": 0,
+      "timeout": false,
+      "config_sha256": "f377f27f9b0e44d0bad63e53a4ceded7c8ff41380f790a8649ce45058d0d6603",
+      "expected_violation": null,
+      "observed_violations": [],
+      "exhaustive": true,
+      "distinct_states": 52,
+      "matched": true
+    },
+    "response_abort_witness": {
+      "argv": [
+        "<java>",
+        "-XX:+UseParallelGC",
+        "-Xmx512m",
+        "-Dfile.encoding=UTF-8",
+        "-cp",
+        "<tla2tools.jar>",
+        "tlc2.TLC",
+        "-workers",
+        "1",
+        "-fp",
+        "0",
+        "-config",
+        "configs\\response_abort_witness.cfg",
+        "-metadir",
+        "<temporary-states>",
+        "SagaQuotaRepair.tla"
+      ],
+      "exit_code": 12,
+      "timeout": false,
+      "config_sha256": "1e137ccce6556c20c26297857a87c0bd7c250cbf6a9e188d66fa0e53025d9a67",
+      "expected_violation": "NoResponseAbort",
+      "observed_violations": [
+        "NoResponseAbort"
+      ],
+      "exhaustive": false,
+      "distinct_states": 11,
+      "matched": true
+    },
+    "send_error": {
+      "argv": [
+        "<java>",
+        "-XX:+UseParallelGC",
+        "-Xmx512m",
+        "-Dfile.encoding=UTF-8",
+        "-cp",
+        "<tla2tools.jar>",
+        "tlc2.TLC",
+        "-workers",
+        "1",
+        "-fp",
+        "0",
+        "-config",
+        "configs\\send_error.cfg",
+        "-metadir",
+        "<temporary-states>",
+        "SagaQuotaRepair.tla"
+      ],
+      "exit_code": 0,
+      "timeout": false,
+      "config_sha256": "81e30597554e330afebaf81b1433dd96f02e8748c2ece4e83fe80706d06d5b32",
+      "expected_violation": null,
+      "observed_violations": [],
+      "exhaustive": true,
+      "distinct_states": 32,
+      "matched": true
+    },
+    "send_error_witness": {
+      "argv": [
+        "<java>",
+        "-XX:+UseParallelGC",
+        "-Xmx512m",
+        "-Dfile.encoding=UTF-8",
+        "-cp",
+        "<tla2tools.jar>",
+        "tlc2.TLC",
+        "-workers",
+        "1",
+        "-fp",
+        "0",
+        "-config",
+        "configs\\send_error_witness.cfg",
+        "-metadir",
+        "<temporary-states>",
+        "SagaQuotaRepair.tla"
+      ],
+      "exit_code": 12,
+      "timeout": false,
+      "config_sha256": "7da65048d30576bbfa05994f4dc8150e702ceb059d4b5600dbc0043dc2cb1548",
+      "expected_violation": "NoSendError",
+      "observed_violations": [
+        "NoSendError"
+      ],
+      "exhaustive": false,
+      "distinct_states": 5,
+      "matched": true
+    }
+  },
+  "java": {
+    "argv": [
+      "<java>",
+      "-version"
+    ],
+    "exit_code": 0,
+    "timeout": false
+  },
+  "syntax": {
+    "argv": [
+      "<java>",
+      "-XX:+UseParallelGC",
+      "-Xmx512m",
+      "-Dfile.encoding=UTF-8",
+      "-cp",
+      "<tla2tools.jar>",
+      "tla2sany.SANY",
+      "SagaQuotaRepair.tla"
+    ],
+    "exit_code": 0,
+    "timeout": false
+  },
+  "finished": "2026-12-12T11:02:29.061608+00:00"
+}

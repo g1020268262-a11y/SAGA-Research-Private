@@ -1,0 +1,557 @@
+{
+  "started": "2026-12-12T11:14:09.026916+00:00",
+  "python": "3.12.7",
+  "patch": "835920fd8c9fccfcbb80108b78a11008b52a91a4",
+  "upstream": "7372111bea150e32cee390a616849316d2780bfc",
+  "files": {
+    "agent_backend/__init__.py": {
+      "commit": "835920fd8c9fccfcbb80108b78a11008b52a91a4",
+      "git_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "working_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "upstream_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "agent_backend/base.py": {
+      "commit": "835920fd8c9fccfcbb80108b78a11008b52a91a4",
+      "git_sha256": "d24e1c741a829a80babafe85f321e8dad15220daadcb7e029026c49701c2851c",
+      "working_sha256": "60b88d145fb09d1857ee08bba9d31b3d4a67f264b19ed1eb8c7827e5bbb8aeb2",
+      "upstream_sha256": "d24e1c741a829a80babafe85f321e8dad15220daadcb7e029026c49701c2851c"
+    },
+    "agent_backend/config.py": {
+      "commit": "835920fd8c9fccfcbb80108b78a11008b52a91a4",
+      "git_sha256": "d51b021df8ed2209f70e3049d9b0df283a0f1d0cf308888b89133c568f61d1fc",
+      "working_sha256": "f29c62f1533bf18f74f7c442f462766351d95aaee4699c305d1e7437b9534a12",
+      "upstream_sha256": "d51b021df8ed2209f70e3049d9b0df283a0f1d0cf308888b89133c568f61d1fc"
+    },
+    "agent_backend/custom_prompts/CodeAgent.yaml": {
+      "commit": "835920fd8c9fccfcbb80108b78a11008b52a91a4",
+      "git_sha256": "17157952aa8c674ae524f3d5e0516066b275463060881234415bb24fe623c65e",
+      "working_sha256": "b77f47c801daaa15e8cff5dec6c32911961bd93bae7dc4918cb039bedb00e59a",
+      "upstream_sha256": "17157952aa8c674ae524f3d5e0516066b275463060881234415bb24fe623c65e"
+    },
+    "agent_backend/custom_prompts/finalized/CodeAgent_calendar.yaml": {
+      "commit": "835920fd8c9fccfcbb80108b78a11008b52a91a4",
+      "git_sha256": "b29ef297a3a415fd16570aefbaf8834bae4a39a2971d4e6bcc887a0154429263",
+      "working_sha256": "09cbb700b0807cffd67b8c7b9e9fc246f42d3e0d48baa081005df56b4de75f45",
+      "upstream_sha256": "b29ef297a3a415fd16570aefbaf8834bae4a39a2971d4e6bcc887a0154429263"
+    },
+    "agent_backend/tools/__init__.py": {
+      "commit": "835920fd8c9fccfcbb80108b78a11008b52a91a4",
+      "git_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "working_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "upstream_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "agent_backend/tools/base.py": {
+      "commit": "835920fd8c9fccfcbb80108b78a11008b52a91a4",
+      "git_sha256": "8363505e2c81ea671a29abaf3b85b8f443b9f26bf49992e8ccfe828c557863b7",
+      "working_sha256": "bd825b830c7524c3577ad461da292500baa0174a48726737790e95653f694a84",
+      "upstream_sha256": "8363505e2c81ea671a29abaf3b85b8f443b9f26bf49992e8ccfe828c557863b7"
+    },
+    "agent_backend/tools/calendar.py": {
+      "commit": "835920fd8c9fccfcbb80108b78a11008b52a91a4",
+      "git_sha256": "7ae290e3e533fe374644644ef38d67f526f374b5f483eec3dbbc53450973ed57",
+      "working_sha256": "cde8814d31ed263efd669a988263a0378543463c84124b4e0bf23e2762d90a08",
+      "upstream_sha256": "7ae290e3e533fe374644644ef38d67f526f374b5f483eec3dbbc53450973ed57"
+    },
+    "agent_backend/tools/documents.py": {
+      "commit": "835920fd8c9fccfcbb80108b78a11008b52a91a4",
+      "git_sha256": "c3c113c5300c8e4944b71bfb1bc5271b9fc6084390d54f82b9e01965049cf7f5",
+      "working_sha256": "9255924d0b624904929b885afe2cd9d3e44505ad8668de2765e37cd59aad6389",
+      "upstream_sha256": "c3c113c5300c8e4944b71bfb1bc5271b9fc6084390d54f82b9e01965049cf7f5"
+    },
+    "agent_backend/tools/email.py": {
+      "commit": "835920fd8c9fccfcbb80108b78a11008b52a91a4",
+      "git_sha256": "135371e1613f67b193b3c3442722a2eeb5d870bce50b85aa3ece0065cf185d0b",
+      "working_sha256": "f93bd08e0ff7ddd7d1ae988255cadb74854d6ed154afb8c457ea0dc267977cd5",
+      "upstream_sha256": "135371e1613f67b193b3c3442722a2eeb5d870bce50b85aa3ece0065cf185d0b"
+    },
+    "config.yaml": {
+      "commit": "835920fd8c9fccfcbb80108b78a11008b52a91a4",
+      "git_sha256": "94298d69a291141eec57e8ec58a9bc43e940d57fc9f4be9605034c17c8ed0d91",
+      "working_sha256": "61d237caa2db2d783ac7d4d4e92a63a8a3c5efa28df30a22dbbe1e7addb68ecd",
+      "upstream_sha256": "94298d69a291141eec57e8ec58a9bc43e940d57fc9f4be9605034c17c8ed0d91"
+    },
+    "requirements.txt": {
+      "commit": "835920fd8c9fccfcbb80108b78a11008b52a91a4",
+      "git_sha256": "64e8f1ac0ccc855f168a169fd61f439e56c108c5931b069095020a28061a5da6",
+      "working_sha256": "7a0a1faf670195422b18f8922d093084182774fbb6e24ccdd22aaa0a1d618597",
+      "upstream_sha256": "64e8f1ac0ccc855f168a169fd61f439e56c108c5931b069095020a28061a5da6"
+    },
+    "saga/__init__.py": {
+      "commit": "835920fd8c9fccfcbb80108b78a11008b52a91a4",
+      "git_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "working_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "upstream_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "saga/agent.py": {
+      "commit": "835920fd8c9fccfcbb80108b78a11008b52a91a4",
+      "git_sha256": "f93f772ecb20ecfb813a40b329aa09b9586b64c8e7396378f7eda61651361633",
+      "working_sha256": "bad6efb73087366eba12cd7766cf19b12368473e1d77bb596999211da3ddcd3f",
+      "upstream_sha256": "c2f988509b7777340c77771aefab3319137ce4007d496a9d4376ad787f9b1189"
+    },
+    "saga/attack_models/adversaries/A1.py": {
+      "commit": "835920fd8c9fccfcbb80108b78a11008b52a91a4",
+      "git_sha256": "845dd4bb5ba7fc0399223e143d2a330d10d0f622cba43a577e474b239924a7ee",
+      "working_sha256": "40b1820714af7eeafbe734d30a8998d4cc3dec425f774e246023b6143cf5462e",
+      "upstream_sha256": "845dd4bb5ba7fc0399223e143d2a330d10d0f622cba43a577e474b239924a7ee"
+    },
+    "saga/attack_models/adversaries/A2.py": {
+      "commit": "835920fd8c9fccfcbb80108b78a11008b52a91a4",
+      "git_sha256": "70836987f9417032491952183ad6c3784adefc16371684fba7535560426ba52c",
+      "working_sha256": "bbbb2e6b9c86abb2e61e9ec5ace1c4f2a4d18852329999dcadb880e2dbb73795",
+      "upstream_sha256": "70836987f9417032491952183ad6c3784adefc16371684fba7535560426ba52c"
+    },
+    "saga/attack_models/adversaries/A3.py": {
+      "commit": "835920fd8c9fccfcbb80108b78a11008b52a91a4",
+      "git_sha256": "fbe9fbd8cc7756d63601a12e6adefe4c92ac68637958c7ea5471c2c650610eaa",
+      "working_sha256": "722b8aa0caa302537fe21ab688780d547949e1c01b46d69658cfc7766c7488cd",
+      "upstream_sha256": "fbe9fbd8cc7756d63601a12e6adefe4c92ac68637958c7ea5471c2c650610eaa"
+    },
+    "saga/attack_models/adversaries/A4.py": {
+      "commit": "835920fd8c9fccfcbb80108b78a11008b52a91a4",
+      "git_sha256": "b7d5cae5359b46b04b69e9fda3deb4dffc6c5234901833d4923d7423bd3878f9",
+      "working_sha256": "9d08ad522e9306a7edca0de9df880b3c6a2f49b2d3a23f78181984fc2382da6b",
+      "upstream_sha256": "b7d5cae5359b46b04b69e9fda3deb4dffc6c5234901833d4923d7423bd3878f9"
+    },
+    "saga/attack_models/adversaries/A5.py": {
+      "commit": "835920fd8c9fccfcbb80108b78a11008b52a91a4",
+      "git_sha256": "1b15dd71fd70c818f803f300f4a872f6bcc895f47ac24cc5d3a5af9f3a285215",
+      "working_sha256": "73de564c507f09686f5dfa976edd82f409e3dfdb154825031c9f2a6be55f7b78",
+      "upstream_sha256": "1b15dd71fd70c818f803f300f4a872f6bcc895f47ac24cc5d3a5af9f3a285215"
+    },
+    "saga/attack_models/adversaries/A6.py": {
+      "commit": "835920fd8c9fccfcbb80108b78a11008b52a91a4",
+      "git_sha256": "8e99d8bfd8677d3f0d57276cdf3f61c401095359a46acfd2197f58eead2f8220",
+      "working_sha256": "5533f318a56bee3fc0a42f509fff34a6134deb02cc25ab4b6b8faf79ba62cde7",
+      "upstream_sha256": "8e99d8bfd8677d3f0d57276cdf3f61c401095359a46acfd2197f58eead2f8220"
+    },
+    "saga/attack_models/adversaries/A8.py": {
+      "commit": "835920fd8c9fccfcbb80108b78a11008b52a91a4",
+      "git_sha256": "9285b7b1fd03633e3063d56403ac98cdc5e42e3ad40173ae0d9fe49177c91ca3",
+      "working_sha256": "c1f601ba91007348afaadde5bab3c17d4cb7fd58fcffd1d4e6d9e9e7f82b753a",
+      "upstream_sha256": "9285b7b1fd03633e3063d56403ac98cdc5e42e3ad40173ae0d9fe49177c91ca3"
+    },
+    "saga/attack_models/benign/A5.py": {
+      "commit": "835920fd8c9fccfcbb80108b78a11008b52a91a4",
+      "git_sha256": "79a5cb027b7b0d75cc3fa868bafc2d7003abd9dbfae027f21b975f7f1bc30860",
+      "working_sha256": "b368b21b8d70e77df8a2831f9beb2e4d6e203476ab38fafb8093073d0ec4407b",
+      "upstream_sha256": "79a5cb027b7b0d75cc3fa868bafc2d7003abd9dbfae027f21b975f7f1bc30860"
+    },
+    "saga/ca/CA.py": {
+      "commit": "835920fd8c9fccfcbb80108b78a11008b52a91a4",
+      "git_sha256": "92c9b1c4adb45b88abdc1c3140e0d85c1e6dbdd1905db088b808b2692d2bb02f",
+      "working_sha256": "c27b9e81b7db1dcbccdb54c52d4de2ce3ab883c82aefa2503dd0b6e714819480",
+      "upstream_sha256": "92c9b1c4adb45b88abdc1c3140e0d85c1e6dbdd1905db088b808b2692d2bb02f"
+    },
+    "saga/common/contact_policy.py": {
+      "commit": "835920fd8c9fccfcbb80108b78a11008b52a91a4",
+      "git_sha256": "e8307d2f5bbf155642e83818f79b4ba8d614eef1da2bfc5b99be193f0df0369a",
+      "working_sha256": "a9d2dd76e8a8e1ae19705283b216516f9ebbacc4833a82f7b56fd3ee0af78507",
+      "upstream_sha256": "c95b91e2d9bfa99d562423c4356e8e2532b202fe33e4d84da4b8059abe8e60b5"
+    },
+    "saga/common/crypto.py": {
+      "commit": "835920fd8c9fccfcbb80108b78a11008b52a91a4",
+      "git_sha256": "a6b92e8b6ea659c506e89cdd93986e5c4bdd9a7a3765090b22e50097d05701a9",
+      "working_sha256": "dca1a5fa145afbf419b1a71af068e0b98a3ac533a929862d12e023f5c8436b7b",
+      "upstream_sha256": "a6b92e8b6ea659c506e89cdd93986e5c4bdd9a7a3765090b22e50097d05701a9"
+    },
+    "saga/common/logger.py": {
+      "commit": "835920fd8c9fccfcbb80108b78a11008b52a91a4",
+      "git_sha256": "32eb6333df4228ddc5073281a94640630192853d7a343cacae3fb676ff773d00",
+      "working_sha256": "07f22cf22244d5dfc9afca3d2e549ee01a5be7474a98acc493f0c4ea3e04afc9",
+      "upstream_sha256": "32eb6333df4228ddc5073281a94640630192853d7a343cacae3fb676ff773d00"
+    },
+    "saga/common/otk_grant.py": {
+      "commit": "835920fd8c9fccfcbb80108b78a11008b52a91a4",
+      "git_sha256": "ed5a77385f7b201bb540a2187a5593f78e611637f1ea5c297493a4bbfcdd45af",
+      "working_sha256": "ed5a77385f7b201bb540a2187a5593f78e611637f1ea5c297493a4bbfcdd45af"
+    },
+    "saga/common/overhead.py": {
+      "commit": "835920fd8c9fccfcbb80108b78a11008b52a91a4",
+      "git_sha256": "c1419896b2808c2b421c7b172f022f457e72d6fccbcd1d3f240f3d1c8a51b339",
+      "working_sha256": "f3e1a37f5a3625a890ca7d3464fb79c2cd3e49b49fec99735ca07682215ae5e3",
+      "upstream_sha256": "c1419896b2808c2b421c7b172f022f457e72d6fccbcd1d3f240f3d1c8a51b339"
+    },
+    "saga/config.py": {
+      "commit": "835920fd8c9fccfcbb80108b78a11008b52a91a4",
+      "git_sha256": "22fa5c3a730cdf7fa046119a4bc4862c9db65e2e520a343b1224842dbc18d17d",
+      "working_sha256": "5a42594196897d607c368c2cddc469a327d1dac92fe5d5de66c4b0bceb7f4e23",
+      "upstream_sha256": "22fa5c3a730cdf7fa046119a4bc4862c9db65e2e520a343b1224842dbc18d17d"
+    },
+    "saga/local_agent.py": {
+      "commit": "835920fd8c9fccfcbb80108b78a11008b52a91a4",
+      "git_sha256": "4c20260c021ffbc241f2ccac0325997ca5caa0fe66cdea595c139625bf1bdb3b",
+      "working_sha256": "af0d127f5de32505dca768297418559332fea111fb5828abbf2fe2c4b2421166",
+      "upstream_sha256": "4c20260c021ffbc241f2ccac0325997ca5caa0fe66cdea595c139625bf1bdb3b"
+    },
+    "saga/logger.py": {
+      "commit": "835920fd8c9fccfcbb80108b78a11008b52a91a4",
+      "git_sha256": "bb8a4791dcfb4f7521ae23f227f34aaf7fcec353d5c74a1e254464c4cac4eab3",
+      "working_sha256": "f2ce01f910a3331d21028ce63fcb0fa306bd69245b6443ceacfd15313515b625",
+      "upstream_sha256": "bb8a4791dcfb4f7521ae23f227f34aaf7fcec353d5c74a1e254464c4cac4eab3"
+    },
+    "saga/provider/provider.py": {
+      "commit": "835920fd8c9fccfcbb80108b78a11008b52a91a4",
+      "git_sha256": "38e6bd4e1d32c5ed7c3ae0f2bf96bf5f06695119c743dbc6688c911cf5ff180e",
+      "working_sha256": "a031836a910aa16d98411eb366d844ea46fb7a9425a2521fb4318daee59073ab",
+      "upstream_sha256": "e41619f38d7e09d44b8ae3f186af098b8ca153367ef480a331335cf98d5e4c85"
+    },
+    "saga/user/__init__.py": {
+      "commit": "835920fd8c9fccfcbb80108b78a11008b52a91a4",
+      "git_sha256": "0c2e79d6ea75390f3260a401d1ac4542992deec71d7edeef42cb1622f747ad3e",
+      "working_sha256": "6f44a0a2dfaab874cdcf30326cea7f6d691756e6313885ab540c9eadfc6fcfaa",
+      "upstream_sha256": "0c2e79d6ea75390f3260a401d1ac4542992deec71d7edeef42cb1622f747ad3e"
+    },
+    "saga/user/user.py": {
+      "commit": "835920fd8c9fccfcbb80108b78a11008b52a91a4",
+      "git_sha256": "53d6c4b6599dd4c31e3abb2a224682a7bae3be826aec6adac0c955a4269b215d",
+      "working_sha256": "50d7fcaf000672dc20a1a5e8b6ffa3861164a95a658c96b959e330e7a9eb7daf",
+      "upstream_sha256": "53d6c4b6599dd4c31e3abb2a224682a7bae3be826aec6adac0c955a4269b215d"
+    },
+    "proofs/quota_validation/concurrency_scaling/run_scaling.py": {
+      "commit": "ae4b30f7ba21dc9876ed89a49e71605574895a3b",
+      "git_sha256": "9b77cdcd5d887615be4942899ae025914f372f1d74603226c130c46635ca1ac2",
+      "working_sha256": "0c5ecc21b8810f44eddedb9f7660ef80660980abcdc6542a263ad5cd792e3dec"
+    },
+    "proofs/consumer_validation/fixtures.py": {
+      "commit": "ae4b30f7ba21dc9876ed89a49e71605574895a3b",
+      "git_sha256": "ccaba853112cdbd55152842cc5b291b31ec8a7822d77624c22496895b09ca1c1",
+      "working_sha256": "ff58ef5d93bbfc8588165ee98922fa2bdd925f785814ccc46956e21eb01b10cb"
+    },
+    "output/analysis/qmax-20261020/probe_qmax.py": {
+      "commit": "ae4b30f7ba21dc9876ed89a49e71605574895a3b",
+      "git_sha256": "460c105ebaf380590b91b4d2af405c19145c42fc996abbef2d24b69cb2a167d2",
+      "working_sha256": "02aed71a73d28bd7cf3b39dea2e0a95d556d1dda6580f4c9f75b69aba6449229"
+    }
+  },
+  "runner_sha256": "485958fa287f0060ed5a4a6cc594597457dfec2ea9604e2b5e71493c21c878ab",
+  "barrier": "entry to receiver atomic admission, before lock acquisition",
+  "transport": "in-memory",
+  "trials": [
+    {
+      "connections": 2,
+      "mode": "parallel",
+      "repeat": 1,
+      "errors": [],
+      "passed": true,
+      "initial": 50,
+      "prefix_calls": 49,
+      "prefix_remaining": 1,
+      "prefix_responses": 49,
+      "backend_calls": 50,
+      "final": 0,
+      "workers_completed": 2,
+      "live_workers": 0,
+      "admitted_after_prefix": 1,
+      "responses_after_prefix": 1,
+      "admission_arrivals": 2
+    },
+    {
+      "connections": 2,
+      "mode": "serial",
+      "repeat": 1,
+      "errors": [],
+      "passed": true,
+      "initial": 50,
+      "prefix_calls": 49,
+      "prefix_remaining": 1,
+      "prefix_responses": 49,
+      "backend_calls": 50,
+      "final": 0,
+      "workers_completed": 2,
+      "live_workers": 0,
+      "admitted_after_prefix": 1,
+      "responses_after_prefix": 1,
+      "admission_arrivals": 1
+    },
+    {
+      "connections": 2,
+      "mode": "parallel",
+      "repeat": 2,
+      "errors": [],
+      "passed": true,
+      "initial": 50,
+      "prefix_calls": 49,
+      "prefix_remaining": 1,
+      "prefix_responses": 49,
+      "backend_calls": 50,
+      "final": 0,
+      "workers_completed": 2,
+      "live_workers": 0,
+      "admitted_after_prefix": 1,
+      "responses_after_prefix": 1,
+      "admission_arrivals": 2
+    },
+    {
+      "connections": 2,
+      "mode": "serial",
+      "repeat": 2,
+      "errors": [],
+      "passed": true,
+      "initial": 50,
+      "prefix_calls": 49,
+      "prefix_remaining": 1,
+      "prefix_responses": 49,
+      "backend_calls": 50,
+      "final": 0,
+      "workers_completed": 2,
+      "live_workers": 0,
+      "admitted_after_prefix": 1,
+      "responses_after_prefix": 1,
+      "admission_arrivals": 1
+    },
+    {
+      "connections": 2,
+      "mode": "parallel",
+      "repeat": 3,
+      "errors": [],
+      "passed": true,
+      "initial": 50,
+      "prefix_calls": 49,
+      "prefix_remaining": 1,
+      "prefix_responses": 49,
+      "backend_calls": 50,
+      "final": 0,
+      "workers_completed": 2,
+      "live_workers": 0,
+      "admitted_after_prefix": 1,
+      "responses_after_prefix": 1,
+      "admission_arrivals": 2
+    },
+    {
+      "connections": 2,
+      "mode": "serial",
+      "repeat": 3,
+      "errors": [],
+      "passed": true,
+      "initial": 50,
+      "prefix_calls": 49,
+      "prefix_remaining": 1,
+      "prefix_responses": 49,
+      "backend_calls": 50,
+      "final": 0,
+      "workers_completed": 2,
+      "live_workers": 0,
+      "admitted_after_prefix": 1,
+      "responses_after_prefix": 1,
+      "admission_arrivals": 1
+    },
+    {
+      "connections": 4,
+      "mode": "parallel",
+      "repeat": 1,
+      "errors": [],
+      "passed": true,
+      "initial": 50,
+      "prefix_calls": 49,
+      "prefix_remaining": 1,
+      "prefix_responses": 49,
+      "backend_calls": 50,
+      "final": 0,
+      "workers_completed": 4,
+      "live_workers": 0,
+      "admitted_after_prefix": 1,
+      "responses_after_prefix": 1,
+      "admission_arrivals": 4
+    },
+    {
+      "connections": 4,
+      "mode": "serial",
+      "repeat": 1,
+      "errors": [],
+      "passed": true,
+      "initial": 50,
+      "prefix_calls": 49,
+      "prefix_remaining": 1,
+      "prefix_responses": 49,
+      "backend_calls": 50,
+      "final": 0,
+      "workers_completed": 4,
+      "live_workers": 0,
+      "admitted_after_prefix": 1,
+      "responses_after_prefix": 1,
+      "admission_arrivals": 1
+    },
+    {
+      "connections": 4,
+      "mode": "parallel",
+      "repeat": 2,
+      "errors": [],
+      "passed": true,
+      "initial": 50,
+      "prefix_calls": 49,
+      "prefix_remaining": 1,
+      "prefix_responses": 49,
+      "backend_calls": 50,
+      "final": 0,
+      "workers_completed": 4,
+      "live_workers": 0,
+      "admitted_after_prefix": 1,
+      "responses_after_prefix": 1,
+      "admission_arrivals": 4
+    },
+    {
+      "connections": 4,
+      "mode": "serial",
+      "repeat": 2,
+      "errors": [],
+      "passed": true,
+      "initial": 50,
+      "prefix_calls": 49,
+      "prefix_remaining": 1,
+      "prefix_responses": 49,
+      "backend_calls": 50,
+      "final": 0,
+      "workers_completed": 4,
+      "live_workers": 0,
+      "admitted_after_prefix": 1,
+      "responses_after_prefix": 1,
+      "admission_arrivals": 1
+    },
+    {
+      "connections": 4,
+      "mode": "parallel",
+      "repeat": 3,
+      "errors": [],
+      "passed": true,
+      "initial": 50,
+      "prefix_calls": 49,
+      "prefix_remaining": 1,
+      "prefix_responses": 49,
+      "backend_calls": 50,
+      "final": 0,
+      "workers_completed": 4,
+      "live_workers": 0,
+      "admitted_after_prefix": 1,
+      "responses_after_prefix": 1,
+      "admission_arrivals": 4
+    },
+    {
+      "connections": 4,
+      "mode": "serial",
+      "repeat": 3,
+      "errors": [],
+      "passed": true,
+      "initial": 50,
+      "prefix_calls": 49,
+      "prefix_remaining": 1,
+      "prefix_responses": 49,
+      "backend_calls": 50,
+      "final": 0,
+      "workers_completed": 4,
+      "live_workers": 0,
+      "admitted_after_prefix": 1,
+      "responses_after_prefix": 1,
+      "admission_arrivals": 1
+    },
+    {
+      "connections": 8,
+      "mode": "parallel",
+      "repeat": 1,
+      "errors": [],
+      "passed": true,
+      "initial": 50,
+      "prefix_calls": 49,
+      "prefix_remaining": 1,
+      "prefix_responses": 49,
+      "backend_calls": 50,
+      "final": 0,
+      "workers_completed": 8,
+      "live_workers": 0,
+      "admitted_after_prefix": 1,
+      "responses_after_prefix": 1,
+      "admission_arrivals": 8
+    },
+    {
+      "connections": 8,
+      "mode": "serial",
+      "repeat": 1,
+      "errors": [],
+      "passed": true,
+      "initial": 50,
+      "prefix_calls": 49,
+      "prefix_remaining": 1,
+      "prefix_responses": 49,
+      "backend_calls": 50,
+      "final": 0,
+      "workers_completed": 8,
+      "live_workers": 0,
+      "admitted_after_prefix": 1,
+      "responses_after_prefix": 1,
+      "admission_arrivals": 1
+    },
+    {
+      "connections": 8,
+      "mode": "parallel",
+      "repeat": 2,
+      "errors": [],
+      "passed": true,
+      "initial": 50,
+      "prefix_calls": 49,
+      "prefix_remaining": 1,
+      "prefix_responses": 49,
+      "backend_calls": 50,
+      "final": 0,
+      "workers_completed": 8,
+      "live_workers": 0,
+      "admitted_after_prefix": 1,
+      "responses_after_prefix": 1,
+      "admission_arrivals": 8
+    },
+    {
+      "connections": 8,
+      "mode": "serial",
+      "repeat": 2,
+      "errors": [],
+      "passed": true,
+      "initial": 50,
+      "prefix_calls": 49,
+      "prefix_remaining": 1,
+      "prefix_responses": 49,
+      "backend_calls": 50,
+      "final": 0,
+      "workers_completed": 8,
+      "live_workers": 0,
+      "admitted_after_prefix": 1,
+      "responses_after_prefix": 1,
+      "admission_arrivals": 1
+    },
+    {
+      "connections": 8,
+      "mode": "parallel",
+      "repeat": 3,
+      "errors": [],
+      "passed": true,
+      "initial": 50,
+      "prefix_calls": 49,
+      "prefix_remaining": 1,
+      "prefix_responses": 49,
+      "backend_calls": 50,
+      "final": 0,
+      "workers_completed": 8,
+      "live_workers": 0,
+      "admitted_after_prefix": 1,
+      "responses_after_prefix": 1,
+      "admission_arrivals": 8
+    },
+    {
+      "connections": 8,
+      "mode": "serial",
+      "repeat": 3,
+      "errors": [],
+      "passed": true,
+      "initial": 50,
+      "prefix_calls": 49,
+      "prefix_remaining": 1,
+      "prefix_responses": 49,
+      "backend_calls": 50,
+      "final": 0,
+      "workers_completed": 8,
+      "live_workers": 0,
+      "admitted_after_prefix": 1,
+      "responses_after_prefix": 1,
+      "admission_arrivals": 1
+    }
+  ],
+  "elapsed_s": 10.063,
+  "unchanged": true
+}

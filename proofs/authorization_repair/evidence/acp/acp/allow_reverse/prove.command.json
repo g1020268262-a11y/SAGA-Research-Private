@@ -1,0 +1,18 @@
+{
+  "argv": [
+    "tamarin-prover",
+    "--quit-on-warning",
+    "--derivcheck-timeout=120",
+    "--prove",
+    "--output=evidence/acp/acp/allow_reverse/proof.spthy",
+    "--output-json=evidence/acp/acp/allow_reverse/traces.json",
+    "--output-dot=evidence/acp/acp/allow_reverse/traces.dot",
+    "acp/allow_reverse.spthy",
+    "+RTS",
+    "-N2",
+    "-RTS"
+  ],
+  "exit_code": 0,
+  "timeout": false,
+  "elapsed_s": 97.411
+}

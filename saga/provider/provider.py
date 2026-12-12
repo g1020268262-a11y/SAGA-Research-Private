@@ -11,7 +11,7 @@ from datetime import datetime, timezone, timedelta
 import os
 
 import saga.common.crypto as sc
-from saga.common.otk_grant import grant_message
+from saga.common.otk_grant import issue_grant
 from saga.ca.CA import get_SAGA_CA
 import saga.config
 from saga.common.logger import Logger as logger
@@ -572,11 +572,10 @@ class Provider:
             t_agent_metadata['one_time_key_sigs'] = [t_agent_metadata['one_time_key_sigs'][-1]]
             # Remove the contact rulebook from the response
             # Sign only the key returned by the successful atomic allocation.
-            grant = grant_message(i_aid, i_agent_metadata["pac"], t_aid,
-                                  t_agent_metadata["pac"], t_agent_metadata["one_time_keys"][0])
-            t_agent_metadata["otk_grant"] = base64.b64encode(
-                self.SK_Prov.sign(grant)
-            ).decode("ascii")
+            t_agent_metadata["otk_grant"] = issue_grant(
+                self.SK_Prov, i_aid, i_agent_metadata["pac"], t_aid,
+                t_agent_metadata["pac"], t_agent_metadata["one_time_keys"][0],
+            )
 
             t_agent_metadata.pop("contact_rulebook", None)
             t_agent_metadata.pop("_id", None)

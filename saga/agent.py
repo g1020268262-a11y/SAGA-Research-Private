@@ -19,7 +19,7 @@ import saga.config
 from saga.common.logger import Logger as logger
 from saga.common.overhead import Monitor
 from saga.common.contact_policy import check_rulebook, match
-from saga.common.otk_grant import grant_message
+from saga.common.otk_grant import verify_grant
 from saga.ca.CA import get_SAGA_CA
 import saga.common.crypto as sc
 from saga.local_agent import LocalAgent, DummyAgent
@@ -291,10 +291,8 @@ class Agent:
 
     def _consume_otk(self, sender, sender_pac, otk, grant):
         """Authenticate allocation before claiming the local one-time secret."""
-        if not isinstance(grant, str):
-            raise ValueError("Missing Provider OTK grant")
-        message = grant_message(sender, sender_pac, self.aid, self.pac.public_bytes_raw(), otk)
-        self.PK_Prov.verify(base64.b64decode(grant, validate=True), message)
+        verify_grant(self.PK_Prov, grant, sender, sender_pac, self.aid,
+                     self.pac.public_bytes_raw(), otk)
         with self.otks_lock:
             if otk not in self.otks_dict:
                 raise ValueError("Unknown or spent one-time key")
@@ -817,11 +815,8 @@ class Agent:
 
                         # Prepare JSON message
                         grant = r_agent_material["otk_grant"]
-                        self.PK_Prov.verify(
-                            base64.b64decode(grant, validate=True),
-                            grant_message(self.aid, self.pac.public_bytes_raw(),
-                                          r_aid, r_agent_pac_bytes, r_otk),
-                        )
+                        verify_grant(self.PK_Prov, grant, self.aid, self.pac.public_bytes_raw(),
+                                     r_aid, r_agent_pac_bytes, r_otk)
                         request_dict["otk_grant"] = grant
                         request_dict['otk'] = base64.b64encode(r_otk).decode("utf-8")
                     else:
@@ -947,7 +942,7 @@ class Agent:
                             logger.error("No agent ID found in the initial message from the initiating side.")
                             raise Exception("No agent ID provided.")
                         
-                        if match(self.contact_rulebook, i_aid) < 0:
+                        if match(self.contact_rulebook, i_aid) <= 0:
                             # The initiating agent is not allowed to contact the receiving agent.
                             logger.log("ACCESS", f"Access control failed: {i_aid} is not allowed to contact this agent.")
                             raise Exception(f"Access control failed: {i_aid} is not allowed to contact this agent.")

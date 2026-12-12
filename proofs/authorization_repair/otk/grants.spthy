@@ -1,0 +1,410 @@
+theory Saga_OTK_Grant
+begin
+
+builtins: diffie-hellman, symmetric-encryption, hashing, signing
+
+/*
+ * Repair derived from the finite E2 model of revision
+ * 7372111bea150e32cee390a616849316d2780bfc.
+ * A is the receiver; B/C are separately registered senders.
+ * B has one Provider issuance credit. C has one by default, zero under
+ * ZERO_BUDGET. A and Provider initially have the same TWO OTK public keys.
+ * Endpoint-labelled private facts abstract correctly authenticated TLS;
+ * certificates, Provider stamps and user signatures are represented by
+ * fixed Registered(sender,PAC) bindings, not reverified in this theory.
+ * B can share an unused OTK only after authenticated Provider receipt.
+ * C always uses C's own PAC/private key, never B's ACT/private key.
+ *
+ * ACT metadata explicitly contains the independent initial request quota:
+ * source config.py:75 is Q_MAX=50, not the contact/issuance budget.
+ * The first app checks positive quota, changes q50 to q49, and invokes
+ * a normally returning backend. These ordered source statements are
+ * compressed into one rule with same-step observation events; the model
+ * does NOT establish atomicity or backend success in the Python program.
+ * We observe only the first application per ACT. Expiry assumes this
+ * selected execution is within the issued token's validity interval.
+ * No registration, refresh/revocation, concurrency, arbitrary quota,
+ * later token reuse or arbitrary malicious-role behavior is modeled.
+ *
+ * Flags (orthogonal except a denied C cannot receive an ACT):
+ *   ZERO_BUDGET: C initial Provider issuance budget is zero.
+ *   NO_FORWARD: remove B -> C OTK transfer only.
+ *   DENY_C: A local policy explicitly denies C; Provider policy unchanged.
+ *   DENY_C_BOTH: both Provider and A explicitly deny C; negative policy
+ *     takes precedence over the configured C issuance credit.
+ *   ACT_ZERO_QUOTA: COUNTERFACTUAL Q_MAX=0, distinct from contact budget=0.
+ * No property outcome is imposed by restrictions.
+ */
+
+restriction UniqueSetup:
+  "All #i #j. Setup() @i & Setup() @j ==> #i = #j"
+
+rule Setup:
+  [ Fr(~issuer), Fr(~bsk), Fr(~csk), Fr(~otk1), Fr(~otk2) ]
+  --[ Setup(), LongTermKey('B', ~bsk), LongTermKey('C', ~csk) ]->
+  [ !SigningKey(~issuer), !Trust(pk(~issuer)), Out(pk(~issuer)),
+    !Client('B', ~bsk), !Client('C', ~csk),
+    !Registered('B', 'g'^~bsk), !Registered('C', 'g'^~csk),
+    !ProviderAllows('A', 'B'), !LocalAllows('A', 'B'),
+    !PositiveProviderBudget('A', 'B'),
+    CPolicyInitialization('A', 'C'), CQuotaInitialization('A', 'C'),
+    ACTQuotaInitialization(),
+    !PositiveACTQuota('q50'), !ACTDebit('q50', 'q49'),
+    ProviderCredit('A', 'B'),
+    ProviderUnusedOTK('A', 'g'^~otk1),
+    ProviderUnusedOTK('A', 'g'^~otk2),
+    ReceiverUnusedOTK('A', 'g'^~otk1, ~otk1),
+    ReceiverUnusedOTK('A', 'g'^~otk2, ~otk2),
+    Out(<'registered_public_keys', 'g'^~bsk, 'g'^~csk>) ]
+
+/* The linear initialization facts may be consumed once, never replenished. */
+#ifdef ZERO_BUDGET
+rule Initialize_C_Quota:
+  [ CQuotaInitialization(receiver, sender) ]
+  --> [ !NoProviderCredit(receiver, sender), !InitialZeroBudget(receiver, sender) ]
+#else
+rule Initialize_C_Quota:
+  [ CQuotaInitialization(receiver, sender) ]
+  --> [ ProviderCredit(receiver, sender), !PositiveProviderBudget(receiver, sender) ]
+#endif
+
+#ifdef ACT_ZERO_QUOTA
+/* Counterfactual control only. The pinned source Q_MAX remains 50. */
+rule Initialize_ACT_Quota:
+  [ ACTQuotaInitialization() ]
+  --> [ !ConfiguredACTQuota('q0') ]
+#else
+rule Initialize_ACT_Quota:
+  [ ACTQuotaInitialization() ]
+  --> [ !ConfiguredACTQuota('q50') ]
+#endif
+
+#ifdef DENY_C_BOTH
+rule Initialize_C_Policy:
+  [ CPolicyInitialization(receiver, sender) ]
+  --> [ !ExplicitlyDenied(receiver, sender), !ProviderExplicitlyDenied(receiver, sender) ]
+#endif
+
+#ifdef DENY_C & not DENY_C_BOTH
+rule Initialize_C_Policy:
+  [ CPolicyInitialization(receiver, sender) ]
+  --> [ !ProviderAllows(receiver, sender), !ExplicitlyDenied(receiver, sender) ]
+#endif
+
+#ifdef not DENY_C & not DENY_C_BOTH
+rule Initialize_C_Policy:
+  [ CPolicyInitialization(receiver, sender) ]
+  --> [ !ProviderAllows(receiver, sender), !LocalAllows(receiver, sender) ]
+#endif
+
+/* Any number of authenticated access attempts, including after exhaustion. */
+rule Sender_Requests_Access:
+  [ !Client(sender, sk), Fr(~request) ]
+  --[ AccessRequested('A', sender, ~request) ]->
+  [ TLSAccessRequest(sender, 'Provider', 'A', ~request) ]
+
+
+/* The receiver PAC is a fixed public constant. ValidSignature is the
+   finite graph of ideal verification for the sole trusted signer.
+   A successful signature check does not consume the grant. */
+rule Provider_Issues_OTK:
+  let body = <'SAGA_OTK_grant_v1', sender, pac, receiver, 'pacA', otk>
+      grant = sign(body, issuer)
+  in
+  [ !SigningKey(issuer), TLSAccessRequest(sender, 'Provider', receiver, request),
+    !Registered(sender, pac), !ProviderAllows(receiver, sender),
+    !PositiveProviderBudget(receiver, sender),
+    ProviderCredit(receiver, sender), ProviderUnusedOTK(receiver, otk) ]
+  --[ ProviderIssue(receiver, sender, otk),
+      GrantSigned(receiver, sender, pac, otk, grant),
+      ProviderQuotaExhausted(receiver, sender),
+      ProviderHTTPStatus(receiver, sender, '200', 'issued') ]->
+  [ !NoProviderCredit(receiver, sender), !DepletedPositiveBudget(receiver, sender),
+    !ValidSignature(pk(issuer), body, grant),
+    TLSOTKResponse('Provider', sender, receiver, request, otk, grant) ]
+
+
+#ifdef ZERO_BUDGET
+rule Provider_Rejects_Initial_Zero_Request:
+  [ TLSAccessRequest(sender, 'Provider', receiver, request),
+    !ProviderAllows(receiver, sender), !NoProviderCredit(receiver, sender),
+    !InitialZeroBudget(receiver, sender) ]
+  --[ ProviderRejectExhausted(receiver, sender),
+      ProviderHTTPStatus(receiver, sender, '403', 'initial_zero_budget') ]->
+  [ ]
+#endif
+
+
+rule Provider_Rejects_Exhausted_Request:
+  [ TLSAccessRequest(sender, 'Provider', receiver, request),
+    !ProviderAllows(receiver, sender), !NoProviderCredit(receiver, sender),
+    !DepletedPositiveBudget(receiver, sender) ]
+  --[ ProviderRejectExhausted(receiver, sender),
+      ProviderHTTPStatus(receiver, sender, '404', 'depleted_positive_budget') ]->
+  [ ]
+
+
+#ifdef DENY_C_BOTH
+rule Provider_Rejects_Explicit_Deny:
+  [ TLSAccessRequest('C', 'Provider', receiver, request),
+    !ProviderExplicitlyDenied(receiver, 'C') ]
+  --[ ProviderRejectPolicy(receiver, 'C'),
+      ProviderHTTPStatus(receiver, 'C', '403', 'negative_policy') ]->
+  [ ]
+#endif
+
+rule Sender_Receives_OTK:
+  [ TLSOTKResponse('Provider', sender, receiver, request, otk, grant),
+    !Client(sender, sk) ]
+  --[ OTKReceived(receiver, sender, otk) ]->
+  [ !HeldOTK(sender, receiver, otk, grant), ForwardPermit(sender, receiver, otk) ]
+
+#ifdef NO_FORWARD
+/* Remove only explicit sharing; protocol guards and quotas remain. */
+#else
+rule B_Forwards_OTK_To_C:
+  [ !HeldOTK('B', receiver, otk, grant), ForwardPermit('B', receiver, otk) ]
+  --[ ForwardOTK(receiver, 'B', 'C', otk) ]->
+  [ ForwardDelivery('B', 'C', receiver, otk, grant) ]
+
+rule C_Receives_Forwarded_OTK:
+  [ ForwardDelivery('B', 'C', receiver, otk, grant), !Client('C', sk) ]
+  --[ ForwardReceived(receiver, 'B', 'C', otk) ]->
+  [ !HeldOTK('C', receiver, otk, grant) ]
+#endif
+
+/* C submits C's own authenticated identity/PAC even for B's issued OTK. */
+rule Sender_Requests_Token:
+  [ !Client(sender, sk), !HeldOTK(sender, receiver, otk, grant), Fr(~sid) ]
+  --[ TokenRequested(receiver, sender, otk, ~sid) ]->
+  [ TLSTokenRequest(sender, receiver, ~sid, otk, 'g'^sk, grant),
+    WaitingForToken(receiver, sender, ~sid, otk, sk) ]
+
+#ifdef DENY_C | DENY_C_BOTH
+/* A's local negative policy rejects before OTK lookup/deletion.
+ * The Provider independently rejects only in DENY_C_BOTH.
+ */
+rule Receiver_Rejects_Local_Policy:
+  [ TLSTokenRequest(sender, receiver, sid, otk, pac, grant),
+    !Registered(sender, pac), !ExplicitlyDenied(receiver, sender) ]
+  --[ ReceiverRejectPolicy(receiver, sender, otk, pac) ]->
+  [ ]
+#endif
+
+
+/* Even a cooperating client can submit a transferred signed allocation.
+   Rejection leaves the receiver's unused key intact. */
+rule Receiver_Rejects_Other_Grantee:
+  [ TLSTokenRequest('C', receiver, sid, otk, pac, grant),
+    !Registered('C', pac), !LocalAllows(receiver, 'C'), !Trust(vk),
+    !ValidSignature(vk, <'SAGA_OTK_grant_v1', 'B', other, receiver, 'pacA', otk>, grant) ]
+  --[ WrongGranteeRejected(receiver, 'C', otk) ]->
+  [ ]
+
+rule Receiver_Issues_Token:
+  let
+    key = h(<'access-control-shdk-exchange', pac^otk_secret>)
+    encrypted = senc(<'ACT', ~token, pac, quota>, key)
+  in
+  [ TLSTokenRequest(sender, receiver, sid, otk, pac, grant),
+    !Registered(sender, pac), !LocalAllows(receiver, sender),
+    !Trust(vk),
+    !ValidSignature(vk, <'SAGA_OTK_grant_v1', sender, pac, receiver, 'pacA', otk>, grant),
+    !ConfiguredACTQuota(quota),
+    ReceiverUnusedOTK(receiver, otk, otk_secret), Fr(~token) ]
+  --[ GrantVerified(receiver, sender, pac, otk, grant),
+      ReceiverTokenIssued(receiver, sender, otk, ~token, pac),
+      ACTInitialQuota(receiver, sender, otk, ~token, pac, quota) ]->
+  [ TLSTokenResponse(receiver, sender, sid, encrypted),
+    ActiveToken(receiver, sender, otk, ~token, pac, encrypted, quota) ]
+
+/* Successful pattern matching requires DH key, PAC and quota metadata. */
+rule Sender_Decrypts_Token:
+  let
+    pac = 'g'^sk
+    key = h(<'access-control-shdk-exchange', otk^sk>)
+    encrypted = senc(<'ACT', token, pac, quota>, key)
+  in
+  [ WaitingForToken(receiver, sender, sid, otk, sk),
+    TLSTokenResponse(receiver, sender, sid, encrypted) ]
+  --[ ClientDecryptedToken(receiver, sender, otk, token, pac),
+      ClientDecryptedACTQuota(receiver, sender, otk, token, pac, quota) ]->
+  [ ReadyForApplication(receiver, sender, otk, token, pac, encrypted, quota) ]
+
+rule Sender_Sends_Application_Request:
+  [ ReadyForApplication(receiver, sender, otk, token, pac, encrypted, quota) ]
+  --[ ClientSendsRequest(receiver, sender, otk, token, pac) ]->
+  [ TLSApplicationRequest(sender, receiver, encrypted) ]
+
+
+rule Receiver_Accepts_Application_Request:
+  [ TLSApplicationRequest(sender, receiver, encrypted),
+    !Registered(sender, pac),
+    ActiveToken(receiver, sender, otk, token, pac, encrypted, quota),
+    !PositiveACTQuota(quota), !ACTDebit(quota, next_quota) ]
+  --[ RequestAccepted(receiver, sender, otk, token, pac),
+      AcceptedACTQuota(receiver, sender, otk, token, pac, quota, next_quota),
+      BackendExecuted(receiver, sender, otk, token, pac) ]->
+  [ SpentObservedToken(receiver, sender, otk, token, pac, next_quota) ]
+
+/* Counterfactual ACT quota zero can still be issued/decrypted; this
+ * application gate prevents backend invocation (agent.py:363-366,598).
+ */
+rule Receiver_Rejects_Zero_ACT_Quota:
+  [ TLSApplicationRequest(sender, receiver, encrypted),
+    !Registered(sender, pac),
+    ActiveToken(receiver, sender, otk, token, pac, encrypted, 'q0') ]
+  --[ ApplicationRejectedZeroACTQuota(receiver, sender, otk, token, pac) ]->
+  [ ]
+
+lemma normal_B_completes:
+  exists-trace
+  "Ex k t pac #i #j #l.
+     ProviderIssue('A', 'B', k) @i
+     & ClientDecryptedToken('A', 'B', k, t, pac) @j
+     & RequestAccepted('A', 'B', k, t, pac) @l
+     & i < j & j < l"
+
+lemma normal_C_completes:
+  exists-trace
+  "Ex k t pac #i #j #l.
+     ProviderIssue('A', 'C', k) @i
+     & ClientDecryptedToken('A', 'C', k, t, pac) @j
+     & RequestAccepted('A', 'C', k, t, pac) @l
+     & i < j & j < l"
+
+lemma transfer_after_C_exhaustion_completes:
+  exists-trace
+  "Ex kc kb tc tb pac #ic #ac #deny #ib #f #r #ab.
+     ProviderIssue('A', 'C', kc) @ic
+     & RequestAccepted('A', 'C', kc, tc, pac) @ac
+     & ProviderRejectExhausted('A', 'C') @deny
+     & ProviderHTTPStatus('A', 'C', '404', 'depleted_positive_budget') @deny
+     & ProviderIssue('A', 'B', kb) @ib
+     & ForwardOTK('A', 'B', 'C', kb) @f
+     & ForwardReceived('A', 'B', 'C', kb) @r
+     & RequestAccepted('A', 'C', kb, tb, pac) @ab
+     & ic < ac & ac < deny & deny < f
+     & deny < ib & ib < f & f < r & r < ab & not (kc = kb)"
+
+lemma provider_per_sender_issuance_limit:
+  "All a s k1 k2 #i #j.
+     ProviderIssue(a, s, k1) @i & ProviderIssue(a, s, k2) @j
+     ==> #i = #j"
+
+lemma provider_issues_each_OTK_once:
+  "All a s1 s2 k #i #j.
+     ProviderIssue(a, s1, k) @i & ProviderIssue(a, s2, k) @j
+     ==> #i = #j"
+
+lemma receiver_consumes_each_OTK_once:
+  "All a s1 s2 k t1 t2 p1 p2 #i #j.
+     ReceiverTokenIssued(a, s1, k, t1, p1) @i
+     & ReceiverTokenIssued(a, s2, k, t2, p2) @j
+     ==> #i = #j"
+
+lemma accepted_request_has_matching_token_and_decryption:
+  "All a s k t pac #i.
+     RequestAccepted(a, s, k, t, pac) @i
+     ==> (Ex #j #l.
+       ReceiverTokenIssued(a, s, k, t, pac) @j
+       & ClientDecryptedToken(a, s, k, t, pac) @l
+       & j < l & l < i)"
+
+lemma long_term_keys_not_disclosed:
+  "All s sk #i #j. LongTermKey(s, sk) @i & K(sk) @j ==> F"
+
+/* These are candidate authorization-consistency properties, not a claim
+ * that the source specifies a Provider-recipient guard at token issuance.
+ */
+lemma successful_use_requires_issue_to_same_sender:
+  "All a s k t pac #i.
+     RequestAccepted(a, s, k, t, pac) @i
+     ==> (Ex #j. ProviderIssue(a, s, k) @j & j < i)"
+
+lemma sender_uses_at_most_one_distinct_OTK:
+  "All a s k1 k2 t1 t2 p1 p2 #i #j.
+     RequestAccepted(a, s, k1, t1, p1) @i
+     & RequestAccepted(a, s, k2, t2, p2) @j
+     ==> k1 = k2"
+
+/* Fixed source configuration: accepted first applications use 50 -> 49. */
+lemma accepted_application_has_positive_ACT_quota:
+  "All a s k t pac #i.
+     RequestAccepted(a, s, k, t, pac) @i
+     ==> AcceptedACTQuota(a, s, k, t, pac, 'q50', 'q49') @i"
+
+/* Same-step event correspondence is part of the first-use/backend
+ * abstraction; this is not proof of atomic execution in the implementation.
+ */
+lemma accepted_application_has_backend_execution:
+  "All a s k t pac #i.
+     RequestAccepted(a, s, k, t, pac) @i
+     ==> BackendExecuted(a, s, k, t, pac) @i"
+
+lemma backend_requires_matching_token_decryption:
+  "All a s k t pac #i.
+     BackendExecuted(a, s, k, t, pac) @i
+     ==> (Ex #j #l.
+       ReceiverTokenIssued(a, s, k, t, pac) @j
+       & ClientDecryptedToken(a, s, k, t, pac) @l
+       & j < l & l < i)"
+
+#ifdef ZERO_BUDGET
+lemma zero_budget_C_never_issued:
+  "All k #i. ProviderIssue('A', 'C', k) @i ==> F"
+
+lemma zero_budget_C_uses_zero_OTKs:
+  "All k t pac #i. RequestAccepted('A', 'C', k, t, pac) @i ==> F"
+
+lemma zero_budget_C_first_request_without_issue:
+  exists-trace
+  "Ex k t pac #deny #ib #f #r #ti #dec #accepted.
+     ProviderRejectExhausted('A', 'C') @deny
+     & ProviderHTTPStatus('A', 'C', '403', 'initial_zero_budget') @deny
+     & ProviderIssue('A', 'B', k) @ib
+     & ForwardOTK('A', 'B', 'C', k) @f
+     & ForwardReceived('A', 'B', 'C', k) @r
+     & ReceiverTokenIssued('A', 'C', k, t, pac) @ti
+     & ClientDecryptedToken('A', 'C', k, t, pac) @dec
+     & RequestAccepted('A', 'C', k, t, pac) @accepted
+     & deny < ib & ib < f & f < r & r < ti
+     & ti < dec & dec < accepted
+     & not (Ex kc #ic. ProviderIssue('A', 'C', kc) @ic)
+     & not (Ex k0 t0 pac0 #earlier.
+         RequestAccepted('A', 'C', k0, t0, pac0) @earlier
+         & earlier < accepted)"
+#endif
+
+#ifdef ACT_ZERO_QUOTA
+lemma zero_ACT_quota_C_token_decrypted_and_application_rejected:
+  exists-trace
+  "Ex k t pac #issued #dec #rejected.
+     ReceiverTokenIssued('A', 'C', k, t, pac) @issued
+     & ACTInitialQuota('A', 'C', k, t, pac, 'q0') @issued
+     & ClientDecryptedToken('A', 'C', k, t, pac) @dec
+     & ApplicationRejectedZeroACTQuota('A', 'C', k, t, pac) @rejected
+     & issued < dec & dec < rejected"
+
+lemma zero_ACT_quota_prevents_backend_execution:
+  "All a s k t pac #i. BackendExecuted(a, s, k, t, pac) @i ==> F"
+#endif
+
+lemma issued_ACT_requires_bound_grant:
+  "All a s k t p #i. ReceiverTokenIssued(a,s,k,t,p) @i
+   ==> (Ex g #j. GrantVerified(a,s,p,k,g) @i & GrantSigned(a,s,p,k,g) @j & j < i)"
+
+lemma rejection_preserves_legitimate_use:
+  exists-trace
+  "Ex k t p #i #j #l. ForwardReceived('A','B','C',k) @i
+     & WrongGranteeRejected('A','C',k) @j
+     & RequestAccepted('A','B',k,t,p) @l & i < j & j < l"
+
+#ifdef ACT_ZERO_QUOTA
+lemma zero_ACT_quota_B_rejected:
+  exists-trace
+  "Ex k t p #i #j. ClientDecryptedToken('A','B',k,t,p) @i
+     & ApplicationRejectedZeroACTQuota('A','B',k,t,p) @j & i < j"
+#endif
+
+end

@@ -1,0 +1,53 @@
+{
+  "aid": "alice@example.com:agent",
+  "cases": {
+    "da": [
+      {
+        "pattern": "alice@example.com:*",
+        "budget": -1
+      },
+      {
+        "pattern": "*",
+        "budget": 10
+      }
+    ],
+    "reverse": [
+      {
+        "pattern": "*",
+        "budget": 10
+      },
+      {
+        "pattern": "alice@example.com:*",
+        "budget": -1
+      }
+    ],
+    "aa": [
+      {
+        "pattern": "*",
+        "budget": 10
+      }
+    ],
+    "dd": [
+      {
+        "pattern": "*",
+        "budget": -1
+      }
+    ],
+    "tie": [
+      {
+        "pattern": "*",
+        "budget": 0
+      },
+      {
+        "pattern": "*",
+        "budget": 10
+      }
+    ],
+    "unmatched": [
+      {
+        "pattern": "other@example.com:*",
+        "budget": 10
+      }
+    ]
+  }
+}

@@ -146,7 +146,7 @@ def match(contact_rulebook, t_aid):
     
     # Init the vars to be returned
     best_pattern = None
-    budget = -1  # No matching rule (SAGA, Section IV-D).
+    budget = 0
     # Check for matching pattern:
     for rule in contact_rulebook:
         if fnmatch.fnmatch(t_aid, rule['pattern']):

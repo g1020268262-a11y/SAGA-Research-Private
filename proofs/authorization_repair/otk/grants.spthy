@@ -33,8 +33,13 @@ builtins: diffie-hellman, symmetric-encryption, hashing, signing
  *   DENY_C_BOTH: both Provider and A explicitly deny C; negative policy
  *     takes precedence over the configured C issuance credit.
  *   ACT_ZERO_QUOTA: COUNTERFACTUAL Q_MAX=0, distinct from contact budget=0.
- * No property outcome is imposed by restrictions.
+ * A locally matched zero budget now also rejects before grant verification.
  */
+
+/* Equality models only the success result of signature verification.
+   Neither issuance nor the security correspondence appears here. */
+restriction Equality:
+  "All x y #i. Eq(x,y) @i ==> x = y"
 
 restriction UniqueSetup:
   "All #i #j. Setup() @i & Setup() @j ==> #i = #j"
@@ -91,7 +96,13 @@ rule Initialize_C_Policy:
   --> [ !ProviderAllows(receiver, sender), !ExplicitlyDenied(receiver, sender) ]
 #endif
 
-#ifdef not DENY_C & not DENY_C_BOTH
+#ifdef not DENY_C & not DENY_C_BOTH & ZERO_BUDGET
+rule Initialize_C_Policy:
+  [ CPolicyInitialization(receiver, sender) ]
+  --> [ !ProviderAllows(receiver, sender), !ExplicitlyDenied(receiver, sender) ]
+#endif
+
+#ifdef not DENY_C & not DENY_C_BOTH & not ZERO_BUDGET
 rule Initialize_C_Policy:
   [ CPolicyInitialization(receiver, sender) ]
   --> [ !ProviderAllows(receiver, sender), !LocalAllows(receiver, sender) ]
@@ -104,14 +115,14 @@ rule Sender_Requests_Access:
   [ TLSAccessRequest(sender, 'Provider', 'A', ~request) ]
 
 
-/* The receiver PAC is a fixed public constant. ValidSignature is the
-   finite graph of ideal verification for the sole trusted signer.
-   A successful signature check does not consume the grant. */
+/* Grant body is a canonical tuple with a domain/version constant, a
+   fresh issuance id, both AIDs and PACs, and a hash of the public OTK.
+   The receiver PAC is fixed. A signature is publicly forwardable. */
 rule Provider_Issues_OTK:
-  let body = <'SAGA_OTK_grant_v1', sender, pac, receiver, 'pacA', otk>
-      grant = sign(body, issuer)
+  let body = <'SAGA_OTK_grant_v1', ~gid, sender, pac, receiver, 'pacA', h(otk)>
+      grant = <body, sign(body, issuer)>
   in
-  [ !SigningKey(issuer), TLSAccessRequest(sender, 'Provider', receiver, request),
+  [ Fr(~gid), !SigningKey(issuer), TLSAccessRequest(sender, 'Provider', receiver, request),
     !Registered(sender, pac), !ProviderAllows(receiver, sender),
     !PositiveProviderBudget(receiver, sender),
     ProviderCredit(receiver, sender), ProviderUnusedOTK(receiver, otk) ]
@@ -120,7 +131,7 @@ rule Provider_Issues_OTK:
       ProviderQuotaExhausted(receiver, sender),
       ProviderHTTPStatus(receiver, sender, '200', 'issued') ]->
   [ !NoProviderCredit(receiver, sender), !DepletedPositiveBudget(receiver, sender),
-    !ValidSignature(pk(issuer), body, grant),
+    Out(<otk, grant>),
     TLSOTKResponse('Provider', sender, receiver, request, otk, grant) ]
 
 
@@ -180,8 +191,8 @@ rule Sender_Requests_Token:
   [ TLSTokenRequest(sender, receiver, ~sid, otk, 'g'^sk, grant),
     WaitingForToken(receiver, sender, ~sid, otk, sk) ]
 
-#ifdef DENY_C | DENY_C_BOTH
-/* A's local negative policy rejects before OTK lookup/deletion.
+#ifdef DENY_C | DENY_C_BOTH | ZERO_BUDGET
+/* A's local nonpositive policy rejects before OTK lookup/deletion.
  * The Provider independently rejects only in DENY_C_BOTH.
  */
 rule Receiver_Rejects_Local_Policy:
@@ -195,24 +206,27 @@ rule Receiver_Rejects_Local_Policy:
 /* Even a cooperating client can submit a transferred signed allocation.
    Rejection leaves the receiver's unused key intact. */
 rule Receiver_Rejects_Other_Grantee:
-  [ TLSTokenRequest('C', receiver, sid, otk, pac, grant),
-    !Registered('C', pac), !LocalAllows(receiver, 'C'), !Trust(vk),
-    !ValidSignature(vk, <'SAGA_OTK_grant_v1', 'B', other, receiver, 'pacA', otk>, grant) ]
+  let body = <'SAGA_OTK_grant_v1', gid, 'B', other, receiver, 'pacA', h(otk)>
+  in
+  [ TLSTokenRequest('C', receiver, sid, otk, pac, <body,sig>),
+    !Registered('C', pac), !LocalAllows(receiver, 'C') ]
   --[ WrongGranteeRejected(receiver, 'C', otk) ]->
   [ ]
 
 rule Receiver_Issues_Token:
   let
+    body = <'SAGA_OTK_grant_v1', gid, sender, pac, receiver, 'pacA', h(otk)>
+    grant = <body,sig>
     key = h(<'access-control-shdk-exchange', pac^otk_secret>)
     encrypted = senc(<'ACT', ~token, pac, quota>, key)
   in
   [ TLSTokenRequest(sender, receiver, sid, otk, pac, grant),
     !Registered(sender, pac), !LocalAllows(receiver, sender),
     !Trust(vk),
-    !ValidSignature(vk, <'SAGA_OTK_grant_v1', sender, pac, receiver, 'pacA', otk>, grant),
     !ConfiguredACTQuota(quota),
     ReceiverUnusedOTK(receiver, otk, otk_secret), Fr(~token) ]
-  --[ GrantVerified(receiver, sender, pac, otk, grant),
+  --[ Eq(verify(sig,body,vk),true),
+      GrantVerified(receiver, sender, pac, otk, grant),
       ReceiverTokenIssued(receiver, sender, otk, ~token, pac),
       ACTInitialQuota(receiver, sender, otk, ~token, pac, quota) ]->
   [ TLSTokenResponse(receiver, sender, sid, encrypted),
@@ -405,6 +419,23 @@ lemma zero_ACT_quota_B_rejected:
   exists-trace
   "Ex k t p #i #j. ClientDecryptedToken('A','B',k,t,p) @i
      & ApplicationRejectedZeroACTQuota('A','B',k,t,p) @j & i < j"
+#endif
+
+#ifdef DENY_C | DENY_C_BOTH | ZERO_BUDGET
+lemma no_local_denial_issues_ACT:
+  "All k t p #i. ReceiverTokenIssued('A','C',k,t,p) @i ==> F"
+#endif
+
+#ifdef DENY_C_BOTH
+lemma negative_budget_rejected_before_credit:
+  exists-trace
+  "Ex #i. ProviderHTTPStatus('A','C','403','negative_policy') @i"
+#endif
+
+#ifdef ZERO_BUDGET & not NO_FORWARD
+lemma forwarded_request_rejected_by_policy:
+  exists-trace
+  "Ex k p #i #j. ForwardReceived('A','B','C',k) @i & ReceiverRejectPolicy('A','C',k,p) @j & i < j"
 #endif
 
 end

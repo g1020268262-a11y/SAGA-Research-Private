@@ -16,7 +16,7 @@ The matcher updates the budget without updating \texttt{best\_pattern}, allowing
 
 Reversing the rule order causes the Provider to reject OTK issuance. Request acceptance is reachable with a single universal wildcard allow rule, whereas the Provider rejects OTK issuance with a single universal wildcard deny rule. In all three control configurations, Tamarin finds no trace in which a request is accepted despite expected denial.
 
-In the reference-implementation experiments, placing the specific deny rule before the universal wildcard allow rule caused both the Provider and receiver to return a budget of $10$. The Provider responded to~\texttt{/access} with HTTP (Hypertext Transfer Protocol) status~200. The ACT was issued, stored, and successfully decrypted, and its contents matched the receiver's record. Reversing the rule order caused the Provider to return a budget of $-1$ and reject the request with HTTP 403.
+In the reference-implementation experiments, placing the specific deny rule before the universal wildcard allow rule caused both the Provider and receiver to return a budget of $10$. The Provider responded to~\texttt{/access} with HTTP status~200. The ACT was issued, stored, and successfully decrypted, and its contents matched the receiver's record. Reversing the rule order caused the Provider to return a budget of $-1$ and reject the request with HTTP 403.
 
 \subsection{OTK Use Without Requester Binding}
 \label{subsec:otk-issuance-use}

@@ -10,15 +10,15 @@
 \subsection{授权流程}
 \label{subsec:authorization-workflow}
 
-SAGA 的通信授权包括接触策略匹配与 OTK 发放、OTK 消费与 ACT 签发以及 ACT 请求处理三个阶段。设 Provider 为 $P$，接收方和发送方代理分别为 $A$ 和 $B$，两者均已完成注册与身份绑定。
+SAGA 的授权流程分为三个阶段，依次为接触策略匹配与 OTK 发放、OTK 消费与 ACT 签发以及 ACT 请求处理。设 $P$、$A$ 和 $B$ 分别表示 Provider、接收方和发送方。两个代理均已注册，并持有与各自身份绑定的凭证。
 
-用户为 $A$ 配置代理接触策略（Agent Contact Policy，ACP）。每条规则指定一个 AID（代理标识符）模式及策略预算。AID 的格式为 \texttt{UID:name}，其中 UID 表示用户标识符。当多条规则匹配同一身份时，应采用最匹配的规则对应的预算~\cite{syros2025sagaV2,sagaReferenceImpl2026}。用户为 $A$ 生成一次性密钥对，将签名后的公钥注册到 $P$，并向 $A$ 提供对应的私钥。$B$ 请求通信材料时，$P$ 核验其登记身份与 TLS 客户端证书，根据接触策略确定其初始领取额度，并检查剩余额度。检查通过且 OTK 可用时，$P$ 发放一枚 OTK，扣减 $B$ 的领取额度，并将该 OTK 从可发放集合中移除。因此，$P$ 按接收方与发送方的组合分别维护 OTK 领取额度，$A$ 则独立维护 OTK 的消费状态。
+用户为 $A$ 配置代理接触策略（Agent Contact Policy，ACP）。每条规则指定一个代理标识符（agent identifier，AID）模式及策略预算。AID 由用户标识符（user identifier，UID）和代理名称组成，格式为 \texttt{UID:name}。在与发送方 AID 匹配的规则中，最具体的规则决定预算~\cite{syros2025sagaV2,sagaReferenceImpl2026}。对于每枚 OTK，用户为 $A$ 生成一对密钥，对公钥签名并将其注册到 $P$，再向 $A$ 提供对应的私钥。当 $B$ 请求通信材料时，$P$ 核验 $B$ 的注册身份和传输层安全协议（Transport Layer Security，TLS）客户端证书，根据 ACP 确定 $B$ 的初始 OTK 领取额度，并检查剩余领取额度。若上述检查均通过且有可用的 OTK，$P$ 便发放一枚 OTK，将 $B$ 的剩余领取额度减一，并将该 OTK 从可发放集合中移除。$P$ 按接收方与发送方的组合维护 OTK 领取额度，$A$ 则独立记录 OTK 的消费状态。
 
-$B$ 验证取得的通信材料后，与 $A$ 建立 TLS 连接并提交身份凭证和 OTK。$A$ 验证当前连接者的身份与本地接触许可，确认提交的 OTK 尚未消费后，将其从本地尚未消费的 OTK 集合中移除。随后，$A$ 使用对应的 OTK 私钥与 $B$ 的访问控制公钥（PAC）派生共享密钥，生成绑定该公钥、包含有效期与初始请求额度的 ACT，并保存其活动记录。ACT 经共享密钥加密后返回，$B$ 利用自身访问控制私钥与 OTK 派生相同密钥，解密 ACT 并保存其密文及元数据~\cite{syros2025sagaV2,sagaReferenceImpl2026}。
+$B$ 验证所领取的通信材料后，与 $A$ 建立 TLS 连接，并提交自身的身份凭证和该 OTK。$A$ 核验 $B$ 的身份及其在本地 ACP 下的通信权限，确认该 OTK 尚未消费后，将其从未消费密钥集合中移除。随后，$A$ 使用对应的 OTK 私钥和 $B$ 的访问控制公钥（public access control key，PAC）派生共享密钥。$A$ 签发与该 PAC 绑定且包含有效期和初始请求额度的 ACT，将其登记为活动令牌，再用共享密钥加密后返回给 $B$。$B$ 使用自身的访问控制私钥和该 OTK 派生相同的共享密钥，解密 ACT，并保存其密文和元数据~\cite{syros2025sagaV2,sagaReferenceImpl2026}。
 
-后续通信中，$B$ 携带 ACT 密文提交请求，$A$ 核验令牌绑定的访问控制公钥、有效期及剩余请求额度，通过后扣减额度并处理请求。ACT 经重新验证后可跨连接复用，其初始请求额度由 $A$ 设置，双方各自维护本地额度。在 $A$ 端，使用同一 ACT 的所有连接共享该 ACT 的剩余请求额度，且这一额度独立于 $P$ 维护的 OTK 领取额度~\cite{sagaReferenceImpl2026}。
+后续通信中，$B$ 的每个请求均携带 ACT 密文。$A$ 核验令牌绑定的 PAC、有效期及剩余请求额度，检查通过后将额度减一并处理请求。同一 ACT 经重新验证后可跨连接复用。接收方设置初始请求额度，双方各自维护本地额度。在 $A$ 端，使用同一 ACT 的所有连接共享其剩余请求额度，该额度独立于 $P$ 维护的 OTK 领取额度~\cite{sagaReferenceImpl2026}。
 
 \subsection{分析目标}
 \label{subsec:analysis-objectives-assumptions}
 
-本文考察三个方面的授权性质：接触策略求值是否遵循规则优先级并符合预期授权决策~\cite{syros2025sagaV2,sagaReferenceImpl2026}；OTK 发放与使用是否满足一次性发放与消费、原领取者绑定及各发送方的使用额度约束~\cite{syros2025sagaV2}；ACT 有效性检查与额度计账是否能够保证授权请求上限。
+本文从三个方面考察授权机制。接触策略匹配是否遵循规定的规则优先级并得出预期的授权决策~\cite{syros2025sagaV2,sagaReferenceImpl2026}？每枚 OTK 是否至多发放一次、至多消费一次，且只能由其原领取者使用？每个发送方成功使用的不同 OTK 数量是否以其策略预算为上限~\cite{syros2025sagaV2}？ACT 有效性检查和额度计账能否确保已接受的请求总数不超过授权额度？

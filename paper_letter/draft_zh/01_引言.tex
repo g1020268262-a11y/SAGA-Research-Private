@@ -5,15 +5,15 @@
 \section{引言}
 \label{sec:introduction}
 
-在多代理系统中，代理间通信需要验证通信双方的身份，并限制通信建立及后续请求的执行。SAGA~\cite{syros2025saga} 是一种面向 AI Agent 系统的安全架构，通过接触策略决定发送方能否取得接收方的一次性公钥（One-Time Key，OTK），并由接收方利用 OTK 签发访问控制令牌（Access Control Token，ACT）。后续请求则由 ACT 的身份绑定、有效期和剩余请求额度进行控制。
+多代理通信要求双方相互认证，并对通信发起和后续请求实施控制。代理系统治理安全架构（Security Architecture for Governing Agentic Systems，SAGA）~\cite{syros2025saga} 旨在满足人工智能（artificial intelligence，AI）代理的上述需求。其接触策略决定发送方能否领取接收方的一次性密钥（One-Time Key，OTK）以获取访问控制令牌（access control token，ACT）。ACT 的身份绑定、有效期和请求额度共同约束后续请求。
 
-South 等人~\cite{south2025delegation} 强调 AI Agent 权限委托应具备可认证性与可审计性。已有研究还涉及访问控制策略的验证~\cite{fisler2005margrave}，以及授权属性可变条件下的使用控制~\cite{zhang2005usagecontrol}。近期，Laws 等人~\cite{laws2026byzantine}研究了 SAGA 的 Provider 组件被攻陷时的攻击与防御，而本文考察 Provider 未被攻破时的授权执行缺陷。
+South 等人~\cite{south2025delegation} 主张对 AI 代理的权限委托应具备可认证性和可审计性。已有研究还探讨了访问控制策略验证~\cite{fisler2005margrave} 和授权属性可变条件下的使用控制~\cite{zhang2005usagecontrol}。针对 SAGA，Laws 等人~\cite{laws2026byzantine} 研究了 Provider 组件被攻破时的攻击及其缓解措施。
 
-SAGA 原有研究采用 ProVerif~\cite{blanchet2016proverif} 对代理与 Provider 之间的通信认证、代理间通信认证以及 ACT 机密性进行了形式化分析~\cite{syros2025saga}。然而，通信认证与 ACT 机密性并不足以保证授权机制的正确执行。代理间通信还受到接触策略、OTK 发放与使用以及 ACT 请求额度的限制，因此有必要进一步分析这些授权机制在协议执行过程中的安全性。
+然而，即使 Provider 未被攻破，身份认证和 ACT 机密性也不足以保证授权机制的正确执行。SAGA 原有研究采用 ProVerif~\cite{blanchet2016proverif} 分析了代理与 Provider 之间的身份认证、代理间身份认证以及 ACT 机密性~\cite{syros2025saga}，其验证范围未涵盖接触策略匹配、OTK 发放与使用以及并发条件下的 ACT 额度更新。
 
-本文依据 SAGA 的扩展协议规范~\cite{syros2025sagaV2} 与参考实现~\cite{sagaReferenceImpl2026}，采用 Tamarin~\cite{meier2013tamarin} 对接触策略匹配及 OTK 发放与使用进行形式化分析，采用 TLA$^{+}$~\cite{lamport2002specifying} 对 ACT 并发请求额度进行建模与验证，并结合参考实现实验开展\mbox{安全分析}。主要研究发现如下：
+本文依据 SAGA 的扩展协议规范~\cite{syros2025sagaV2} 和参考实现~\cite{sagaReferenceImpl2026}，采用 Tamarin~\cite{meier2013tamarin} 分析接触策略匹配及 OTK 发放与使用，采用动作时序逻辑（Temporal Logic of Actions，TLA$^{+}$）~\cite{lamport2002specifying} 对并发条件下的 ACT 请求额度约束进行建模与检查，并在参考实现上测试这三项机制。本文发现以下三个问题：
 
-（1）接触策略匹配函数未能正确选择最匹配的规则，使本应被拒绝的发送方能够获得 ACT。
+（1）接触策略匹配函数未能选出最具体的匹配规则，使本应被拒绝的发送方能够获得 ACT。
 
 （2）OTK 的实际消费不受原领取者身份约束，使发送方即使耗尽自身领取额度或初始领取预算为零，仍可能通过转交获得新的通信授权。
 

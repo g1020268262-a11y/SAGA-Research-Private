@@ -38,7 +38,7 @@
 % Keep natural heading and paragraph spacing; leave spare space at column bottoms.
 \raggedbottom
 \begin{summary}
-本文分析面向人工智能（AI）代理的安全架构 SAGA（Security Architecture for Governing Agentic Systems）中的授权机制。接触策略匹配错误使本应被拒绝的发送方获得授权。转交一次性公钥（OTK）可绕过基于身份的 OTK 使用限制，包括零预算限制。并发复用同一访问控制令牌（ACT）可使获准处理的请求数超过授权额度。本文采用 Tamarin 和 TLA$^{+}$（动作时序逻辑）开展形式化分析，并在参考实现上进行实验。
+即使 Provider 未被攻破，SAGA 也可能无法正确执行授权约束。本文将基于 Tamarin 和 TLA$^{+}$ 的形式化分析与参考实现实验相结合，确定了三个原因。接触策略匹配未遵循规定的规则优先级，一次性公钥与原领取者之间的绑定不足，访问控制令牌的请求额度检查与扣减未在同一原子操作中完成。
 \end{summary}
 \begin{keywords}
 AI Agent，SAGA，形式化分析，访问控制，协议安全

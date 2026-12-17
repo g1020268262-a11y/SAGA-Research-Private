@@ -5,13 +5,13 @@
 \section{Introduction}
 \label{sec:introduction}
 
-Multi-agent communication requires mutual authentication and control over both communication initiation and subsequent requests. The Security Architecture for Governing Agentic Systems (SAGA)~\cite{syros2025saga} addresses these requirements for artificial intelligence (AI) agents. Its contact policies determine whether a sender may retrieve a receiver's one-time key (OTK) to obtain an access control token (ACT), whose identity binding, validity period, and request quota constrain subsequent requests.
+Multi-agent communication requires mutual authentication and control over both communication initiation and subsequent requests. The Security Architecture for Governing Agentic Systems (SAGA)~\cite{syros2025saga} addresses these requirements for artificial intelligence (AI) agents through a central entity called the Provider, which manages agent registration and contact policies. These policies determine whether a sender may retrieve a receiver's one-time key (OTK) to obtain an access control token (ACT), whose identity binding, validity period, and request quota constrain subsequent requests.
 
 South et al.~\cite{south2025delegation} argue for authenticated and auditable delegation of authority to AI agents. Prior work has also studied access-control policy verification~\cite{fisler2005margrave} and usage control with mutable authorization attributes~\cite{zhang2005usagecontrol}. Specific to SAGA, Laws et al.~\cite{laws2026byzantine} study attacks and mitigations involving compromised Provider components.
 
 Even with an uncompromised Provider, however, authentication and ACT confidentiality do not guarantee correct authorization enforcement. The original SAGA study used ProVerif~\cite{blanchet2016proverif} to analyze agent--Provider authentication, inter-agent authentication, and ACT confidentiality~\cite{syros2025saga}, leaving contact-policy matching, OTK issuance and use, and concurrent ACT quota updates outside its verification scope.
 
-We examine these mechanisms based on SAGA's extended protocol specification~\cite{syros2025sagaV2} and reference implementation~\cite{sagaReferenceImpl2026}: we analyze contact-policy matching and OTK issuance and use in Tamarin~\cite{meier2013tamarin}, model and check concurrent ACT request quotas in the Temporal Logic of Actions (TLA$^{+}$)~\cite{lamport2002specifying}, and test all three on the implementation. We identify three issues:
+We examine these mechanisms based on SAGA's extended protocol specification~\cite{syros2025sagaV2} and reference implementation~\cite{sagaReferenceImpl2026}: we analyze contact-policy matching and the issuance and use of OTKs in Tamarin~\cite{meier2013tamarin}, model and check concurrent ACT request quotas in the Temporal Logic of Actions (TLA$^{+}$)~\cite{lamport2002specifying}, and test all three on the implementation. We identify three issues:
 
 (1) The matcher fails to select the most specific matching rule, allowing a sender that should be denied access to obtain an ACT.
 
